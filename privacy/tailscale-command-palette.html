@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Tailscale Command Palette</title>
+  <meta name="description" content="Privacy policy for the Tailscale Command Palette extension." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>·</text></svg>" />
+  <style>
+    :root {
+      --bg: #fafaf7;
+      --fg: #1a1a1a;
+      --muted: #6b6b6b;
+      --accent: #b8462b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111;
+        --fg: #eaeaea;
+        --muted: #8a8a8a;
+        --accent: #e07a5f;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+    }
+    main {
+      max-width: 36rem;
+      width: 100%;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 5vw, 2.25rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.25rem;
+    }
+    h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 2rem 0 0.5rem;
+    }
+    p.lede {
+      color: var(--muted);
+      margin: 0 0 2rem;
+      font-size: 0.95rem;
+    }
+    p, ul {
+      margin: 0 0 1rem;
+    }
+    ul {
+      padding-left: 1.25rem;
+    }
+    a {
+      color: var(--fg);
+      text-decoration: none;
+      border-bottom: 1px solid var(--muted);
+      padding-bottom: 1px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    a:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    footer {
+      margin-top: 3rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="lede">Tailscale Command Palette &middot; Last updated 2026-04-27</p>
+
+    <p>
+      Tailscale Command Palette is an independent extension for Microsoft
+      PowerToys Command Palette. It does not collect, store, or transmit any
+      personal data.
+    </p>
+
+    <h2>What the extension does</h2>
+    <p>
+      The extension runs entirely on your device. It invokes the local
+      <code>tailscale</code> CLI to read the status of your tailnet and shows
+      the result inside Command Palette. Connect and disconnect actions also
+      go through the local CLI.
+    </p>
+
+    <h2>Data collection</h2>
+    <ul>
+      <li>No analytics.</li>
+      <li>No telemetry.</li>
+      <li>No accounts, no sign-in, no tracking.</li>
+      <li>No data is sent to the developer or to any third party.</li>
+    </ul>
+
+    <h2>Third-party services</h2>
+    <p>
+      The extension reads data from the Tailscale client already installed on
+      your device. Tailscale's own data handling is described in the
+      <a href="https://tailscale.com/privacy-policy" rel="noopener">Tailscale Privacy Policy</a>.
+      The extension is not affiliated with or endorsed by Tailscale or Microsoft.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Questions about this policy can be sent to
+      <a href="mailto:nickknissen@gmail.com">nickknissen@gmail.com</a>.
+    </p>
+
+    <footer><a href="/">s-nissen.dk</a></footer>
+  </main>
+</body>
+</html>
