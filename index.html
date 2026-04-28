@@ -31,6 +31,7 @@
       display: grid;
       place-items: center;
       padding: 2rem;
+      position: relative;
     }
     main {
       max-width: 32rem;
@@ -66,6 +67,21 @@
       color: var(--accent);
       border-color: var(--accent);
     }
+    a.corner-link {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.5rem;
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px solid var(--muted);
+      padding-bottom: 1px;
+      transition: color 0.15s, border-color 0.15s;
+      font-size: 0.95rem;
+    }
+    a.corner-link:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
     footer {
       margin-top: 3rem;
       color: var(--muted);
@@ -74,6 +90,7 @@
   </style>
 </head>
 <body>
+  <a class="corner-link" href="/privacy/">Privacy Policies</a>
   <main>
     <h1>Nick Nissen</h1>
     <p class="lede">Developer based in Denmark.</p>

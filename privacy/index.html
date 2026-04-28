@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policies</title>
+  <meta name="description" content="Privacy policies for software published by Nick Nissen." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>·</text></svg>" />
+  <style>
+    :root {
+      --bg: #fafaf7;
+      --fg: #1a1a1a;
+      --muted: #6b6b6b;
+      --accent: #b8462b;
+      --card: rgba(0, 0, 0, 0.03);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111;
+        --fg: #eaeaea;
+        --muted: #8a8a8a;
+        --accent: #e07a5f;
+        --card: rgba(255, 255, 255, 0.05);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+    }
+    main {
+      max-width: 42rem;
+      width: 100%;
+    }
+    h1 {
+      font-size: clamp(1.8rem, 5vw, 2.5rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.25rem;
+    }
+    p.lede {
+      color: var(--muted);
+      margin: 0 0 2rem;
+      font-size: 1rem;
+    }
+    ul.policies {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 1rem;
+    }
+    ul.policies li {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+    }
+    a {
+      color: var(--fg);
+      text-decoration: none;
+      border-bottom: 1px solid var(--muted);
+      padding-bottom: 1px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    a:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .policy-title {
+      font-weight: 600;
+      display: inline-block;
+      margin-bottom: 0.25rem;
+    }
+    .policy-meta {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+    footer {
+      margin-top: 3rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policies</h1>
+    <p class="lede">Privacy policy pages for published apps and extensions.</p>
+
+    <ul class="policies">
+      <li>
+        <a class="policy-title" href="/privacy/tableplus-command-palette.html">TablePlus Command Palette</a>
+        <p class="policy-meta">PowerToys Command Palette extension for opening TablePlus connections.</p>
+      </li>
+      <li>
+        <a class="policy-title" href="/privacy/tailscale-command-palette.html">Tailscale Command Palette</a>
+        <p class="policy-meta">PowerToys Command Palette extension for viewing and controlling Tailscale locally.</p>
+      </li>
+    </ul>
+
+    <footer><a href="/">s-nissen.dk</a></footer>
+  </main>
+</body>
+</html>

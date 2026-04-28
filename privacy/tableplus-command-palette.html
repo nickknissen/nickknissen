@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — TablePlus Command Palette</title>
+  <meta name="description" content="Privacy policy for the TablePlus Command Palette extension." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>·</text></svg>" />
+  <style>
+    :root {
+      --bg: #fafaf7;
+      --fg: #1a1a1a;
+      --muted: #6b6b6b;
+      --accent: #b8462b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111;
+        --fg: #eaeaea;
+        --muted: #8a8a8a;
+        --accent: #e07a5f;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+    }
+    main {
+      max-width: 36rem;
+      width: 100%;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 5vw, 2.25rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.25rem;
+    }
+    h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 2rem 0 0.5rem;
+    }
+    p.lede {
+      color: var(--muted);
+      margin: 0 0 2rem;
+      font-size: 0.95rem;
+    }
+    p, ul {
+      margin: 0 0 1rem;
+    }
+    ul {
+      padding-left: 1.25rem;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95em;
+    }
+    a {
+      color: var(--fg);
+      text-decoration: none;
+      border-bottom: 1px solid var(--muted);
+      padding-bottom: 1px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    a:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    footer {
+      margin-top: 3rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="lede">TablePlus Command Palette &middot; Last updated 2026-04-28</p>
+
+    <p>
+      TablePlus Command Palette is an independent extension for Microsoft
+      PowerToys Command Palette. The extension runs locally on your device and
+      does not collect, sell, or share your personal data with the developer.
+    </p>
+
+    <h2>What the extension does</h2>
+    <p>
+      The extension reads TablePlus connection data from the local files
+      <code>%LocalAppData%\com.tinyapp.TablePlus\data\Connections.plist</code>
+      and <code>ConnectionGroups.plist</code> so it can show your saved
+      connections inside Command Palette.
+    </p>
+    <p>
+      When you select a connection, the extension launches TablePlus locally
+      using the <code>tableplus://</code> URL handler.
+    </p>
+
+    <h2>Data the extension accesses</h2>
+    <p>
+      To provide its functionality, the extension accesses data already stored
+      on your device by TablePlus, such as connection names, groups, driver
+      type, environment label, host, and database name.
+    </p>
+    <p>
+      This data is used only to display results and open the selected
+      connection. It is not transmitted to the developer.
+    </p>
+
+    <h2>Data collection and sharing</h2>
+    <ul>
+      <li>No analytics.</li>
+      <li>No telemetry.</li>
+      <li>No advertising identifiers.</li>
+      <li>No user accounts or sign-in.</li>
+      <li>No data is sent to the developer's servers.</li>
+      <li>No connection data is shared with third parties by this extension.</li>
+    </ul>
+
+    <h2>Local processing</h2>
+    <p>
+      The extension processes connection information locally in memory on your
+      device. It does not require a cloud service to function.
+    </p>
+
+    <h2>Third-party software</h2>
+    <p>
+      This extension depends on software you install separately, including
+      TablePlus and Microsoft PowerToys. Those products may handle data under
+      their own privacy policies and terms. This extension is not affiliated
+      with or endorsed by TablePlus or Microsoft.
+    </p>
+
+    <h2>Changes to this policy</h2>
+    <p>
+      This policy may be updated from time to time. The current version will be
+      published on this page.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Questions about this policy can be sent to
+      <a href="mailto:nickknissen@gmail.com">nickknissen@gmail.com</a>.
+    </p>
+
+    <footer><a href="/">s-nissen.dk</a></footer>
+  </main>
+</body>
+</html>
