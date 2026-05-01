@@ -1,6 +1,7 @@
 FROM nginx:alpine
 
 COPY index.html /usr/share/nginx/html/index.html
+COPY projects.html /usr/share/nginx/html/projects.html
 COPY privacy/ /usr/share/nginx/html/privacy/
 
 EXPOSE 80
