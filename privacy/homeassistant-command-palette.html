@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Home Assistant Command Palette</title>
+  <meta name="description" content="Privacy policy for the Home Assistant Command Palette extension." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>·</text></svg>" />
+  <style>
+    :root {
+      --bg: #fafaf7;
+      --fg: #1a1a1a;
+      --muted: #6b6b6b;
+      --accent: #b8462b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111;
+        --fg: #eaeaea;
+        --muted: #8a8a8a;
+        --accent: #e07a5f;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+    }
+    main {
+      max-width: 36rem;
+      width: 100%;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 5vw, 2.25rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.25rem;
+    }
+    h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 2rem 0 0.5rem;
+    }
+    p.lede {
+      color: var(--muted);
+      margin: 0 0 2rem;
+      font-size: 0.95rem;
+    }
+    p, ul {
+      margin: 0 0 1rem;
+    }
+    ul {
+      padding-left: 1.25rem;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95em;
+    }
+    a {
+      color: var(--fg);
+      text-decoration: none;
+      border-bottom: 1px solid var(--muted);
+      padding-bottom: 1px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    a:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    footer {
+      margin-top: 3rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="lede">Home Assistant Command Palette &middot; Last updated 2026-05-20</p>
+
+    <p>
+      Home Assistant Command Palette is an independent extension for Microsoft
+      PowerToys Command Palette. The extension runs locally on your device and
+      does not collect, sell, or share your personal data with the developer.
+    </p>
+
+    <h2>What the extension does</h2>
+    <p>
+      The extension talks to the Home Assistant instance you configure in its
+      Settings page. It calls <code>GET {url}/api/states</code> to list your
+      entities inside Command Palette, and
+      <code>POST {url}/api/services/{domain}/{service}</code> with the selected
+      <code>entity_id</code> when you act on an item. For entities without a
+      direct service action, it opens the entity's dashboard URL in your default
+      browser.
+    </p>
+    <p>
+      All requests go directly from your machine to the Home Assistant URL you
+      provided. No requests are made to the developer or to any third-party
+      service.
+    </p>
+
+    <h2>Data the extension accesses</h2>
+    <p>
+      To talk to Home Assistant, the extension stores the settings you enter on
+      its Settings page in the local file
+      <code>%LOCALAPPDATA%\HomeAssistantCommandPalette\settings.json</code>.
+      Those settings are:
+    </p>
+    <ul>
+      <li>The Home Assistant URL (for example <code>http://homeassistant.local:8123</code>).</li>
+      <li>The long-lived access token you created in Home Assistant.</li>
+      <li>An optional flag to ignore TLS certificate errors (for self-signed certificates on a LAN).</li>
+      <li>Optional custom HTTP headers (for proxies such as Cloudflare Access).</li>
+    </ul>
+    <p>
+      At runtime the extension reads entity data returned by your Home Assistant
+      instance — entity IDs, friendly names, states, and attributes — and shows
+      it inside Command Palette. This data is held in memory only and is not
+      written to disk by the extension beyond the short-lived response cache
+      used to keep typing responsive.
+    </p>
+    <p>
+      The token and custom HTTP header values are stored in plain text in
+      <code>settings.json</code>. The file lives under
+      <code>%LOCALAPPDATA%</code>, so it is scoped to the signed-in Windows
+      user, but any process running as that user could read it. If your
+      environment requires stronger at-rest protection, create a dedicated
+      Home Assistant token with limited scope, rotate it regularly, and delete
+      it from the extension settings when you stop using the extension.
+    </p>
+
+    <h2>Data collection and sharing</h2>
+    <ul>
+      <li>No analytics.</li>
+      <li>No telemetry.</li>
+      <li>No advertising identifiers.</li>
+      <li>No user accounts or sign-in with the developer.</li>
+      <li>No data is sent to the developer's servers.</li>
+      <li>No data is shared with third parties by this extension.</li>
+    </ul>
+
+    <h2>Local processing</h2>
+    <p>
+      The extension processes Home Assistant entity data locally in memory on
+      your device. The only network traffic it generates is the HTTP(S)
+      requests it sends to the Home Assistant URL you configured.
+    </p>
+
+    <h2>Third-party software</h2>
+    <p>
+      This extension depends on software you install and operate separately,
+      including Home Assistant and Microsoft PowerToys. Those products handle
+      data under their own privacy policies and terms. This extension is not
+      affiliated with or endorsed by Nabu Casa, the Home Assistant project, or
+      Microsoft.
+    </p>
+
+    <h2>Changes to this policy</h2>
+    <p>
+      This policy may be updated from time to time. The current version will be
+      published on this page.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Questions about this policy can be sent to
+      <a href="mailto:nick@s-nissen.dk">nick@s-nissen.dk</a>.
+    </p>
+
+    <footer><a href="/">s-nissen.dk</a></footer>
+  </main>
+</body>
+</html>
