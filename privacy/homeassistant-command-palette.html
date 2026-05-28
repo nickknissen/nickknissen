@@ -83,7 +83,7 @@
 <body>
   <main>
     <h1>Privacy Policy</h1>
-    <p class="lede">Home Assistant Command Palette &middot; Last updated 2026-05-20</p>
+    <p class="lede">Home Assistant Command Palette &middot; Last updated 2026-05-28</p>
 
     <p>
       Home Assistant Command Palette is an independent extension for Microsoft
@@ -94,12 +94,15 @@
     <h2>What the extension does</h2>
     <p>
       The extension talks to the Home Assistant instance you configure in its
-      Settings page. It calls <code>GET {url}/api/states</code> to list your
-      entities inside Command Palette, and
-      <code>POST {url}/api/services/{domain}/{service}</code> with the selected
-      <code>entity_id</code> when you act on an item. For entities without a
-      direct service action, it opens the entity's dashboard URL in your default
-      browser.
+      Settings page using the official REST API. Typical requests include
+      <code>GET {url}/api/states</code> to list entities,
+      <code>POST {url}/api/services/{domain}/{service}</code> to act on an
+      entity or run an action,
+      <code>GET {url}/api/calendars</code> for the Calendar page,
+      <code>POST {url}/api/conversation/process</code> for the Assist page,
+      and <code>GET {url}/api/config</code> for connection diagnostics. For
+      entities without a direct service action, it opens the entity's
+      dashboard URL in your default browser.
     </p>
     <p>
       All requests go directly from your machine to the Home Assistant URL you
@@ -126,6 +129,14 @@
       it inside Command Palette. This data is held in memory only and is not
       written to disk by the extension beyond the short-lived response cache
       used to keep typing responsive.
+    </p>
+    <p>
+      When you open a page that shows camera snapshots or entity pictures, the
+      extension caches the most recent image as a temporary file under
+      <code>%TEMP%\HomeAssistantCommandPalette\</code> so Command Palette can
+      render it. Stale files are deleted at startup (anything older than an
+      hour), and the cache is rebuilt from your Home Assistant instance on
+      demand.
     </p>
     <p>
       The token and custom HTTP header values are stored in plain text in
