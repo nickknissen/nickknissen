@@ -73,6 +73,10 @@
       border-radius: 14px;
       padding: 1rem 1.1rem;
     }
+    /* A card without media next to one with media keeps its own height. */
+    ul.projects li:has(.shot) + li:not(:has(.shot)) {
+      align-self: start;
+    }
     a {
       color: var(--fg);
       text-decoration: none;
@@ -83,6 +87,16 @@
     a:hover {
       color: var(--accent);
       border-color: var(--accent);
+    }
+    .shot {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      border-radius: 8px;
+      background: var(--tag);
+      margin-bottom: 0.8rem;
     }
     .project-title {
       font-weight: 600;
@@ -139,6 +153,7 @@
 
     <ul class="projects">
       <li>
+        <img class="shot" src="/media/tableplus-command-palette.webp" alt="Command Palette listing saved TablePlus connections with database type and environment tags" width="880" height="550" loading="lazy" />
         <span class="project-title">TablePlus Command Palette</span>
         <p class="project-meta">PowerToys Command Palette extension for opening saved TablePlus connections without leaving the keyboard.</p>
         <ul class="stack">
@@ -152,6 +167,7 @@
         </div>
       </li>
       <li>
+        <img class="shot" src="/media/tailscale-command-palette.webp" alt="Command Palette showing Tailscale commands such as Status, All Devices and Toggle Connection" width="880" height="550" loading="lazy" />
         <span class="project-title">Tailscale Command Palette</span>
         <p class="project-meta">PowerToys Command Palette extension for browsing Tailnet devices and copying their IPv4 / MagicDNS addresses.</p>
         <ul class="stack">
@@ -165,6 +181,7 @@
         </div>
       </li>
       <li>
+        <img class="shot" src="/media/ssms-command-palette.webp" alt="Command Palette listing SQL Server connections with their authentication type" width="880" height="550" loading="lazy" />
         <span class="project-title">SSMS Command Palette</span>
         <p class="project-meta">PowerToys Command Palette extension for launching SQL Server Management Studio connections from a keystroke.</p>
         <ul class="stack">
@@ -321,16 +338,7 @@
         </ul>
       </li>
       <li>
-        <span class="project-title">Øltime</span>
-        <p class="project-meta">Beer tasting sessions between friends, and beer-guesser games inspired by the ØL-BAROMETERET podcast.</p>
-        <ul class="stack">
-          <li>PHP</li>
-          <li>Laravel</li>
-          <li>TypeScript</li>
-          <li>SQLite</li>
-        </ul>
-      </li>
-      <li>
+        <video class="shot" src="/media/ol-fest-live.mp4" poster="/media/ol-fest-live-poster.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Promo video for the festival check-in feed"></video>
         <span class="project-title">ol-fest-live</span>
         <p class="project-meta">Live feed of Untappd check-ins at a beer festival, with push alerts for the beer styles you watch. Invite-only PWA with no runtime dependencies.</p>
         <ul class="stack">
@@ -341,6 +349,7 @@
         </ul>
       </li>
       <li>
+        <img class="shot" src="/media/score-jukebox.webp" alt="Score Jukebox app listing Danish score calls and the songs they trigger" width="880" height="550" loading="lazy" />
         <span class="project-title">Score Jukebox</span>
         <p class="project-meta">Table tennis score jukebox — call the score in Danish and the matching song plays: "to-to" plays Toto's Africa, "seks-fire" plays Sex on Fire.</p>
         <ul class="stack">
@@ -352,9 +361,37 @@
           <a href="https://jukebox.s-nissen.dk/">Website</a>
         </div>
       </li>
+      <li>
+        <span class="project-title">Øltime</span>
+        <p class="project-meta">Beer tasting sessions between friends, and beer-guesser games inspired by the ØL-BAROMETERET podcast.</p>
+        <ul class="stack">
+          <li>PHP</li>
+          <li>Laravel</li>
+          <li>TypeScript</li>
+          <li>SQLite</li>
+        </ul>
+      </li>
     </ul>
 
     <footer><a href="/">s-nissen.dk</a></footer>
   </main>
+  <script>
+    // Play showcase videos only while they are on screen.
+    (function () {
+      var videos = document.querySelectorAll("video.shot");
+      if (!videos.length) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+        videos.forEach(function (v) { v.controls = true; });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) e.target.play().catch(function () { e.target.controls = true; });
+          else e.target.pause();
+        });
+      }, { threshold: 0.4 });
+      videos.forEach(function (v) { io.observe(v); });
+    })();
+  </script>
 </body>
 </html>
