@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Substance Tracker motion</title>
+<!--
+  30 s motion graphic for garmin-substance-tracker, 1920x1080.
+  Every frame is a pure function of time: window.seek(seconds) renders it.
+  Open with ?play to watch in a browser, ?t=12.5 to inspect one frame.
+  The watch screens copy the app's own layout and Connect IQ colours, and every
+  number on screen is computed with the app's formulas and default settings
+  (70 kg, 5 h caffeine half-life, Widmark r 0.68, 0.15 permille an hour).
+-->
+<style>
+  @font-face { font-family: "Barlow"; font-weight: 400; src: url("assets/barlow-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 500; src: url("assets/barlow-latin-500-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 600; src: url("assets/barlow-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 700; src: url("assets/barlow-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("assets/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("assets/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("assets/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+  :root {
+    /* Connect IQ Graphics.COLOR_* constants, as the app uses them */
+    --orange: #ff5500; --yellow: #ffaa00; --green: #00ff00; --blue: #00aaff; --red: #ff0000;
+    --dk: #555555; --lt: #aaaaaa; --bg: #060607;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; overflow: hidden; }
+  body { font-family: "Barlow", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); transform-origin: 0 0; }
+  .layer { position: absolute; inset: 0; }
+  .abs { position: absolute; left: 0; top: 0; }
+  .hl { font-family: "Barlow Condensed", sans-serif; font-weight: 800; text-transform: uppercase; line-height: .92; letter-spacing: .004em; white-space: nowrap; }
+  .kicker { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 30px; letter-spacing: .2em; color: var(--orange); text-transform: uppercase; white-space: nowrap; }
+  .sub { font-weight: 500; font-size: 36px; line-height: 1.32; color: #a9a9ad; }
+  .m { display: block; overflow: hidden; padding: 0 .04em .07em; margin: 0 -.04em -.07em; }
+  .m > span { display: inline-block; will-change: transform; }
+  .w { display: inline-block; }
+  .or { color: var(--orange); }
+
+  #glow { width: 1300px; height: 1300px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,85,0,.16), rgba(255,85,0,.05) 55%, transparent); }
+  #watchWrap { width: 900px; height: 1600px; }
+  #watch { display: block; }
+
+  /* S1 */
+  #hook { left: 0; top: 0; width: 1920px; text-align: center; }
+  #hook .hl { font-size: 172px; }
+
+  /* side copy next to the watch */
+  .side { left: 150px; width: 760px; }
+  .side .hl { font-size: 128px; margin-top: 22px; }
+  .side .sub { margin-top: 30px; max-width: 620px; }
+
+  /* big chart */
+  #chart { opacity: 0; background: var(--bg); }
+  #chart > svg { position: absolute; inset: 0; }
+  .chead { left: 250px; top: 96px; }
+  .chead .hl { font-size: 96px; margin-top: 14px; }
+  #toggle { right: 190px; left: auto; top: 102px; height: 64px; border-radius: 32px; background: #141416; border: 1.5px solid #2a2a2e; display: flex; padding: 5px; }
+  #toggle .seg { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 0 24px 0 14px; font-weight: 600; font-size: 27px; color: #9a9aa0; }
+  #toggle .seg svg { width: 40px; height: 40px; }
+  #togPill { position: absolute; top: 5px; left: 5px; height: 52px; border-radius: 26px; background: #fff; }
+  .formula { right: 190px; left: auto; top: 194px; font-weight: 500; font-size: 32px; color: #d8d8dc; text-align: right; white-space: nowrap; line-height: 1.35; }
+  .formula b { font-weight: 600; color: #fff; }
+  .formula sup { font-size: .62em; vertical-align: .62em; line-height: 0; }
+  .formula .dim { color: #85858c; }
+  .dl { font-weight: 600; font-size: 30px; white-space: nowrap; }
+  .dl i { font-style: normal; font-family: "Barlow Condensed"; font-weight: 700; color: var(--orange); margin-left: 8px; font-size: 28px; }
+  .span { font-family: "Barlow Condensed"; font-weight: 700; font-size: 32px; letter-spacing: .04em; white-space: nowrap; }
+  .callout { background: #121214; border: 1.5px solid #2c2c30; border-radius: 16px; padding: 14px 22px 16px; white-space: nowrap; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+  .callout .tag { display: inline-block; font-family: "Barlow Condensed"; font-weight: 800; font-size: 22px; letter-spacing: .16em; color: #000; background: var(--green); border-radius: 6px; padding: 2px 9px 1px; }
+  .callout .txt { display: block; font-weight: 600; font-size: 34px; margin-top: 8px; }
+  .pill { font-weight: 600; font-size: 26px; padding: 6px 16px 7px; border-radius: 22px; background: #18181b; border: 1.5px solid #3a3a40; white-space: nowrap; }
+  .nowtag { font-family: "Barlow Condensed"; font-weight: 700; font-size: 26px; letter-spacing: .12em; color: var(--blue); white-space: nowrap; }
+
+  /* lockup */
+  #lockup { left: 0; top: 0; width: 1920px; text-align: center; }
+  #icons { display: flex; justify-content: center; gap: 34px; }
+  #icons > div { width: 150px; height: 150px; border-radius: 38px; background: #141416; border: 1.5px solid #2a2a2e; display: grid; place-items: center; }
+  #icons svg { width: 112px; height: 112px; }
+  #lockup .hl { font-size: 168px; margin-top: 46px; }
+  #lockup .sub { margin-top: 22px; font-size: 40px; color: #b4b4ba; }
+  #lockup .kicker { margin-top: 34px; font-size: 28px; color: #77777e; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="bg"></div>
+  <div class="abs" id="glow"></div>
+
+  <!-- S1 hook -->
+  <div class="abs" id="hook" style="top:330px">
+    <div class="hl"><span class="m"><span>Espresso at 11:00.</span></span></div>
+    <div class="hl or" style="margin-top:10px"><span class="m"><span>When can you sleep?</span></span></div>
+  </div>
+
+  <!-- copy beside the watch -->
+  <div class="abs side" id="t2a" style="top:330px">
+    <div class="kicker"><span class="m"><span>01 · Log</span></span></div>
+    <div class="hl"><span class="m"><span>Four presses.</span></span></div>
+    <div class="sub"><span class="m"><span>Menu, Add Drink, pick one, Add Now.</span></span><span class="m"><span>Or set the time you had it.</span></span></div>
+  </div>
+  <div class="abs side" id="t2b" style="top:290px">
+    <div class="kicker"><span class="m"><span>02 · Predict</span></span></div>
+    <div class="hl"><span class="m"><span>Sleep-safe</span></span><span class="m"><span class="or" id="t2bTime">at 23:30.</span></span></div>
+    <div class="sub"><span class="m"><span>It works out when you drop</span></span><span class="m"><span id="t2bSub">below 0.5 mg/l.</span></span></div>
+  </div>
+  <div class="abs side" id="t5" style="top:250px">
+    <div class="kicker"><span class="m"><span>05 · Private</span></span></div>
+    <div class="hl"><span class="m"><span>No Bluetooth.</span></span><span class="m"><span>No internet.</span></span><span class="m"><span class="or">No cloud.</span></span></div>
+    <div class="sub"><span class="m"><span>Every drink is stored on the watch.</span></span></div>
+  </div>
+
+  <div class="abs" id="watchWrap"><svg id="watch" width="900" height="1600" viewBox="-450 -800 900 1600"></svg></div>
+
+  <!-- the screen's graph, blown up -->
+  <div class="layer" id="chart">
+    <svg id="bigSvg" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+    <div class="abs chead" id="h3">
+      <div class="kicker"><span class="m"><span>03 · Model</span></span></div>
+      <div class="hl"><span class="m"><span>Half-life: 5 hours.</span></span></div>
+    </div>
+    <div class="abs chead" id="h4">
+      <div class="kicker"><span class="m"><span>04 · Flavors</span></span></div>
+      <div class="hl"><span class="m"><span>One engine. Two flavors.</span></span></div>
+    </div>
+    <div class="abs" id="toggle"><div id="togPill"></div>
+      <div class="seg" id="segCaf"></div><div class="seg" id="segAlc"></div>
+    </div>
+    <div class="abs formula" id="fCaf">remaining = dose × 0.5<sup>t ÷ 5 h</sup></div>
+    <div class="abs formula" id="fAlc"><b>‰</b> = grams ÷ (0.68 × kg)<br><span class="dim">then</span> −0.15 ‰ an hour</div>
+    <div id="ui"></div>
+  </div>
+
+  <!-- S6 lockup -->
+  <div class="abs" id="lockup" style="top:235px">
+    <div id="icons"><div id="icCaf"></div><div id="icAlc"></div></div>
+    <div class="hl"><span class="m"><span>Substance Tracker</span></span></div>
+    <div class="sub"><span class="m"><span>Caffeine and alcohol curves, right on your wrist.</span></span></div>
+    <div class="kicker"><span class="m"><span>Connect IQ app · Monkey C</span></span></div>
+  </div>
+</div>
+
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+const mk = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const C = { orange: "#ff5500", yellow: "#ffaa00", green: "#00ff00", blue: "#00aaff", red: "#ff0000", dk: "#555555", lt: "#aaaaaa" };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const DURATION = 30;
+
+// ---------- the app's model: SubstanceModel.mc with the defaults from each flavour's Config.mc ----------
+const KG = 70, VD = 0.6, HALF_LIFE = 5, ELIM = 0.15, WIDMARK_R = 0.68, ETHANOL = 0.789;
+const SLEEP_MG = 0.5 * KG * VD;              // sleep threshold 0.5 mg/l, as total mg
+const permille = (cl, abv) => (cl * 10 * (abv / 100) * ETHANOL) / (WIDMARK_R * KG);
+function level(logs, h, mode) {
+  let s = 0;
+  for (const L of logs) if (h >= L.h) {
+    const e = h - L.h;
+    s += mode === "exp" ? L.a * Math.pow(0.5, e / HALF_LIFE) : Math.max(0, L.a - ELIM * e);
+  }
+  return s;
+}
+// getSleepSafeTime(): first time after `now` the level drops to the threshold (binary search, 1 min)
+function crossing(logs, mode, now, thr) {
+  if (level(logs, now, mode) <= thr) return null;
+  let lo = 0, hi = 24;
+  while (hi - lo > 1 / 60) { const m = (lo + hi) / 2; if (level(logs, now + m, mode) > thr) lo = m; else hi = m; }
+  return now + hi;
+}
+const hhmm = (h) => { const m = Math.round(h * 60); return String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const cafLogs = (esp) => [{ h: 7, a: 95, n: "Coffee" }, { h: 11, a: 64 * esp, n: "Espresso" }];
+const ALC = [
+  { h: 19, a: permille(33, 5), n: "Beer" }, { h: 19.5, a: permille(33, 5), n: "Beer" },
+  { h: 20, a: permille(15, 12), n: "Wine" }, { h: 20.25, a: permille(4, 40), n: "Shot" }];
+// drinks only count once the watch has been told about them
+const alcKnown = (now) => ALC.filter((L) => L.h <= now + 1e-6).map((L) => ({ ...L, a: L.a * smooth((now - L.h) / 0.15) }));
+const CAF_SAFE = crossing(cafLogs(1), "exp", 11, SLEEP_MG);
+const ALC_SAFE = crossing(ALC, "lin", 20.5, 0.5);
+$("#t2bTime").textContent = `at ${hhmm(CAF_SAFE)}.`;
+
+/* ---------- icons, after the app's launcher icons ---------- */
+const mugSvg = (id) => `<svg viewBox="0 0 100 100"><g id="${id}">
+  <path class="steam" d="" fill="none" stroke="${C.orange}" stroke-width="5" stroke-linecap="round"/>
+  <rect x="16" y="44" width="52" height="44" rx="7" fill="${C.orange}"/>
+  <path d="M66,52 h7 a11,11 0 0 1 0,22 h-7" fill="none" stroke="${C.orange}" stroke-width="7"/></g></svg>`;
+const beerSvg = () => `<svg viewBox="0 0 100 100">
+  <rect x="18" y="34" width="50" height="56" rx="6" fill="${C.yellow}"/>
+  <rect x="27" y="44" width="6" height="38" rx="3" fill="#ffd27a" opacity=".7"/><rect x="45" y="44" width="6" height="38" rx="3" fill="#ffd27a" opacity=".7"/>
+  <path d="M66,46 h6 a12,12 0 0 1 0,26 h-6" fill="none" stroke="#ffd27a" stroke-width="7"/>
+  <path d="M14,40 a9,9 0 0 1 9,-14 a12,12 0 0 1 21,-4 a11,11 0 0 1 19,3 a9,9 0 0 1 10,15 z" fill="#fff"/></svg>`;
+$("#segCaf").innerHTML = mugSvg("tgMug") + "Caffeine";
+$("#segAlc").innerHTML = beerSvg() + "Alcohol";
+$("#icCaf").innerHTML = mugSvg("lkMug");
+$("#icAlc").innerHTML = beerSvg();
+function steamPath(t, ph) {
+  let d = "";
+  for (const x0 of [28, 42, 56]) {
+    d += `M${x0 + Math.sin(t * 3 + x0 + ph) * 2},38`;
+    for (let k = 1; k <= 6; k++) { const y = 38 - k * 4.2; d += `L${x0 + Math.sin(t * 4 + k * .9 + x0 * .3 + ph) * 3.2},${y}`; }
+  }
+  return d;
+}
+
+/* ---------- the watch ---------- */
+const watch = $("#watch");
+watch.innerHTML = `<defs>
+  <radialGradient id="caseG" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#4a4e55"/><stop offset=".45" stop-color="#25282d"/><stop offset="1" stop-color="#0c0d0f"/></radialGradient>
+  <linearGradient id="strapG" x1="0" x2="1"><stop offset="0" stop-color="#0b0c0e"/><stop offset=".5" stop-color="#1c1e22"/><stop offset="1" stop-color="#0b0c0e"/></linearGradient>
+  <linearGradient id="lugG" x1="0" x2="1"><stop offset="0" stop-color="#1a1c20"/><stop offset=".5" stop-color="#3a3e45"/><stop offset="1" stop-color="#1a1c20"/></linearGradient>
+  <linearGradient id="btnG" x1="0" x2="1"><stop offset="0" stop-color="#5a5f67"/><stop offset="1" stop-color="#1d1f23"/></linearGradient>
+  <radialGradient id="glassG" cx="30%" cy="18%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset=".5" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <clipPath id="scrClip"><circle r="260"/></clipPath>
+  <linearGradient id="strapFade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-800" y2="800">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <mask id="strapMask" maskUnits="userSpaceOnUse" x="-450" y="-800" width="900" height="1600"><rect x="-450" y="-800" width="900" height="1600" fill="url(#strapFade)"/></mask>
+</defs>
+<g mask="url(#strapMask)">
+<path d="M-158,-260 L-150,-800 L150,-800 L158,-260 Z" fill="url(#strapG)"/>
+<path d="M-158,260 L-150,800 L150,800 L158,260 Z" fill="url(#strapG)"/>
+<g stroke="#000" stroke-opacity=".55" stroke-width="3">${[-1, 1].map((s) => `<line x1="-120" x2="120" y1="${s * 420}" y2="${s * 420}"/>`).join("")}</g>
+<g fill="#050506">${[470, 540, 610, 680].map((y) => `<rect x="-11" y="${y}" width="22" height="34" rx="11"/>`).join("")}</g>
+</g>
+<path d="M-190,-250 L-162,-340 L162,-340 L190,-250 Z" fill="url(#lugG)"/>
+<path d="M-190,250 L-162,340 L162,340 L190,250 Z" fill="url(#lugG)"/>
+<g id="buttons"></g>
+<circle r="330" fill="url(#caseG)"/>
+<circle r="330" fill="none" stroke="#6a6f78" stroke-opacity=".5" stroke-width="2"/>
+<circle r="304" fill="#0a0b0d"/>
+<g id="bezel"></g>
+<circle r="264" fill="#000"/>
+<g clip-path="url(#scrClip)">
+  <g id="screen" transform="translate(-260 -260) scale(2)"></g>
+  <circle r="260" fill="url(#glassG)"/>
+</g>
+<circle r="261" fill="none" stroke="#000" stroke-width="5"/>`;
+const bezel = $("#bezel");
+for (let i = 0; i < 60; i++) {
+  const a = (i / 60) * Math.PI * 2, major = i % 5 === 0, r0 = major ? 272 : 280, r1 = 297;
+  mk("line", { x1: Math.cos(a) * r0, y1: Math.sin(a) * r0, x2: Math.cos(a) * r1, y2: Math.sin(a) * r1,
+    stroke: major ? "#8a8f98" : "#3c3f45", "stroke-width": major ? 3.4 : 2, "stroke-linecap": "round" }, bezel);
+}
+const btns = {};
+[["start", -32], ["back", 32], ["light", 212], ["up", 180], ["down", 148]].forEach(([id, deg]) => {
+  const g = mk("g", { transform: `rotate(${deg})` }, $("#buttons"));
+  const inner = mk("g", {}, g);
+  mk("rect", { x: 318, y: -40, width: 34, height: 80, rx: 12, fill: "url(#btnG)" }, inner);
+  if (id === "start") mk("rect", { x: 341, y: -30, width: 6, height: 60, rx: 3, fill: C.orange }, inner);
+  const ring = mk("circle", { cx: 372, cy: 0, r: 30, fill: "none", stroke: C.orange, "stroke-width": 4, opacity: 0 }, g);
+  btns[id] = { inner, ring };
+});
+
+/* ---------- chart renderer: one for the watch screen (260 px units), one full frame ---------- */
+class Chart {
+  constructor(root, o) {
+    this.o = o;
+    this.gGrid = mk("g", {}, root);
+    this.fill = o.fill ? mk("path", { fill: `url(#${o.fill})` }, root) : null;
+    this.gTh = mk("g", {}, root);
+    this.curves = [0, 1].map(() => ({
+      past: mk("path", { fill: "none", stroke: C.orange, "stroke-linejoin": "round", "stroke-linecap": "round" }, root),
+      fut: mk("path", { fill: "none", stroke: C.yellow, "stroke-linejoin": "round", "stroke-linecap": "round" }, root) }));
+    this.now = mk("line", { stroke: C.blue }, root);
+    this.grid = []; this.xl = [];
+    for (let i = 0; i < 40; i++) {
+      this.grid.push(mk("line", { stroke: C.dk }, this.gGrid));
+      this.xl.push(mk("text", { fill: "#fff", "text-anchor": "middle", "dominant-baseline": "hanging", "font-family": "Barlow", "font-weight": 500 }, this.gGrid));
+    }
+    this.th = {};
+  }
+  render(p) {
+    const o = this.o;
+    const X = (h) => p.l + ((h - p.x0) / (p.x1 - p.x0)) * (p.r - p.l);
+    const Yof = (ym) => (v) => clamp(p.b - (v / ym) * (p.b - p.t), p.t, p.b);
+    const Y = Yof(p.yMax);
+    // vertical grid: every 4 h like the app, every hour when zoomed in
+    let i = 0;
+    for (let h = Math.ceil(p.x0 - 1e-6); h <= p.x1 + 1e-6 && i < 40; h++, i++) {
+      const major = ((h % 4) + 4) % 4 === 0, x = X(h);
+      const f = (x - p.l) / (p.r - p.l), edge = clamp(Math.min(f, 1 - f) / 0.015 + 0.0001);
+      const a = (major ? p.g4 : p.g1) * Math.min(1, edge + (f < .001 || f > .999 ? 1 : 0));
+      const ln = this.grid[i], tx = this.xl[i];
+      ln.setAttribute("x1", x); ln.setAttribute("x2", x); ln.setAttribute("y1", p.t); ln.setAttribute("y2", p.b);
+      ln.setAttribute("stroke-width", o.gridW * p.sw); ln.setAttribute("opacity", a * o.gridA);
+      tx.textContent = String(((h % 24) + 24) % 24);
+      tx.setAttribute("x", x); tx.setAttribute("y", p.b + o.xGap); tx.setAttribute("font-size", o.font);
+      tx.setAttribute("opacity", a * p.la);
+    }
+    for (; i < 40; i++) { this.grid[i].setAttribute("opacity", 0); this.xl[i].setAttribute("opacity", 0); }
+    // threshold lines (Max red, Opt blue, Sleep/Drive green), labelled in their own colour
+    for (const L of p.lines) {
+      let e = this.th[L.key];
+      if (!e) e = this.th[L.key] = { ln: mk("line", {}, this.gTh), tx: [mk("text", { "text-anchor": "end", "dominant-baseline": "central", "font-family": "Barlow", "font-weight": 500 }, this.gTh), mk("text", { "text-anchor": "end", "dominant-baseline": "central", "font-family": "Barlow", "font-weight": 500 }, this.gTh)] };
+      const frac = L.y != null ? (p.b - L.y) / (p.b - p.t) : L.v / p.yMax;
+      const a = L.a * clamp((1.03 - frac) / 0.03);
+      const y = L.y != null ? L.y : Y(L.v);
+      e.ln.setAttribute("x1", p.l); e.ln.setAttribute("x2", p.r); e.ln.setAttribute("y1", y); e.ln.setAttribute("y2", y);
+      e.ln.setAttribute("stroke", L.color); e.ln.setAttribute("stroke-width", o.thW * p.sw); e.ln.setAttribute("opacity", a);
+      const labels = Array.isArray(L.label) ? L.label : [[L.label, 1]];
+      e.tx.forEach((tx, k) => {
+        const [txt, la] = labels[k] || ["", 0];
+        tx.textContent = txt; tx.setAttribute("x", p.l - o.labelGap); tx.setAttribute("y", y); tx.setAttribute("fill", L.color);
+        tx.setAttribute("font-size", o.font); tx.setAttribute("opacity", a * la * p.la);
+      });
+    }
+    // curves: orange up to now, yellow projection after it
+    let fillD = "";
+    p.curves.forEach((c, k) => {
+      const el = this.curves[k];
+      if (!c || c.a <= 0.001) { el.past.setAttribute("d", ""); el.fut.setAttribute("d", ""); return; }
+      const lo = Math.max(p.x0, c.from ?? p.x0), hi = Math.min(p.x1, c.to ?? p.x1);
+      const hs = [lo, hi, c.now];
+      for (let s = 0; s <= o.samples; s++) hs.push(p.x0 + ((p.x1 - p.x0) * s) / o.samples);
+      for (const L of c.logs) { hs.push(L.h); if (o.crisp) hs.push(L.h - 1e-4); }
+      const Yc = c.yMax ? Yof(c.yMax) : Y;
+      const pts = [...new Set(hs.filter((h) => h >= lo - 1e-9 && h <= hi + 1e-9).map((h) => +h.toFixed(6)))].sort((a, b) => a - b)
+        .map((h) => [h, X(h), Yc(level(c.logs, h, c.mode))]);
+      const path = (arr) => arr.map(([, x, y], j) => `${j ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`).join("");
+      el.past.setAttribute("d", path(pts.filter(([h]) => h <= c.now + 1e-9)));
+      el.fut.setAttribute("d", path(pts.filter(([h]) => h >= c.now - 1e-9)));
+      for (const e of [el.past, el.fut]) { e.setAttribute("stroke-width", p.cw); e.setAttribute("opacity", c.a); }
+      if (k === (p.fillCurve ?? 0) && pts.length) fillD = path(pts) + `L${pts.at(-1)[1]},${p.b}L${pts[0][1]},${p.b}Z`;
+    });
+    if (this.fill) { this.fill.setAttribute("d", fillD); this.fill.setAttribute("opacity", p.fillA || 0); }
+    // the "now" line
+    const nx = X(p.now ?? p.x0);
+    this.now.setAttribute("x1", nx); this.now.setAttribute("x2", nx); this.now.setAttribute("y1", p.t); this.now.setAttribute("y2", p.b);
+    this.now.setAttribute("stroke-width", o.nowW * p.sw); this.now.setAttribute("opacity", nx >= p.l - .5 && nx <= p.r + .5 ? p.nowA : 0);
+    return { X, Y, Yof };
+  }
+}
+
+/* watch screen, in the app's 260x260 coordinates (TrackerView layout constants) */
+const scr = $("#screen");
+mk("rect", { width: 260, height: 260, fill: "#000" }, scr);
+const pgGraph = mk("g", {}, scr);
+const hdr1 = mk("text", { x: 130, y: 25, "text-anchor": "middle", "dominant-baseline": "hanging", "font-family": "Barlow", "font-weight": 500, "font-size": 15, fill: "#fff" }, pgGraph);
+const hdr2 = mk("text", { x: 130, y: 48, "text-anchor": "middle", "dominant-baseline": "hanging", "font-family": "Barlow", "font-weight": 500, "font-size": 15, fill: "#fff" }, pgGraph);
+const hiRing = mk("rect", { x: 36, y: 43, width: 188, height: 26, rx: 13, fill: "none", stroke: C.orange, "stroke-width": 1.6 }, pgGraph);
+const wChart = new Chart(mk("g", {}, pgGraph), { font: 12.5, xGap: 5, labelGap: 3, samples: 48, crisp: false, gridW: 1, gridA: 1, thW: 1, nowW: 1 });
+const WBOX = { l: 52, r: 250, t: 75, b: 200 };
+
+// Menu2 pages
+function menuPage(title, items) {
+  const g = mk("g", {}, scr);
+  mk("rect", { width: 260, height: 260, fill: "#000" }, g);
+  mk("text", { x: 130, y: 46, "text-anchor": "middle", "font-family": "Barlow", "font-weight": 600, "font-size": 17, fill: "#fff" }, g).textContent = title;
+  mk("line", { x1: 70, x2: 190, y1: 60, y2: 60, stroke: "#333", "stroke-width": 1 }, g);
+  mk("line", { x1: 22, x2: 238, y1: 104, y2: 104, stroke: "#2a2a2a", "stroke-width": 1 }, g);
+  mk("line", { x1: 22, x2: 238, y1: 156, y2: 156, stroke: "#2a2a2a", "stroke-width": 1 }, g);
+  const rows = items.map(([label, sub]) => {
+    const r = mk("g", {}, g);
+    const a = mk("text", { x: 130, "text-anchor": "middle", "dominant-baseline": "central", "font-family": "Barlow", "font-weight": 600 }, r); a.textContent = label;
+    const b = sub ? mk("text", { x: 130, "text-anchor": "middle", "dominant-baseline": "central", "font-family": "Barlow", "font-weight": 500, fill: C.lt }, r) : null;
+    if (b) b.textContent = sub;
+    return { a, b };
+  });
+  mk("path", { d: "M 238.6 104 A 124 124 0 0 1 238.6 156", fill: "none", stroke: "#444", "stroke-width": 3, "stroke-linecap": "round" }, g);
+  const sel = mk("circle", { cx: 238, cy: 110, r: 3, fill: "#fff" }, g);
+  return { g, rows, sel, n: items.length };
+}
+function layoutMenu(m, focus) {
+  m.rows.forEach((r, i) => {
+    const d = i - focus, ad = Math.abs(d);
+    const y = 130 + d * 50 - Math.sign(d) * Math.max(0, ad - 1) * 6;
+    const fs = lerp(24, 17, clamp(ad)) - Math.max(0, ad - 1) * 1.5;
+    r.a.setAttribute("y", r.b ? y - (ad < .5 ? 8 : 7) : y); r.a.setAttribute("font-size", fs);
+    r.a.setAttribute("fill", ad < .5 ? "#fff" : ad < 1.5 ? C.lt : C.dk);
+    if (r.b) { r.b.setAttribute("y", y + 12); r.b.setAttribute("font-size", fs * .62); }
+  });
+  m.sel.setAttribute("cy", 110 + (focus / Math.max(1, m.n - 1)) * 40);
+}
+// TrackerDelegate.onSelect -> "Menu" -> MainMenuDelegate "Add Drink" -> AddMenuDelegate -> ConfirmAddDelegate
+const mainMenu = menuPage("Menu", [["Add Drink"], ["History"], ["Settings"]]);
+const addMenu = menuPage("Add Caffeine", [["Espresso (64 mg)"], ["Coffee (95 mg)"], ["Tea (47 mg)"], ["Soda (40 mg)"], ["Energy Drink (150 mg)"], ["Custom Amount"], ["Undo Last"]]);
+const confMenu = menuPage("Espresso", [["Add Now"], ["Time", "11:00"]]);
+layoutMenu(mainMenu, 0); layoutMenu(addMenu, 0); layoutMenu(confMenu, 0);
+
+/* big chart */
+const big = $("#bigSvg");
+big.innerHTML = `<defs><linearGradient id="fillG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.orange}" stop-opacity=".55"/><stop offset="1" stop-color="${C.orange}" stop-opacity="0"/></linearGradient>
+  <filter id="glowF" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></defs>`;
+const bigRoot = mk("g", {}, big);
+const bChart = new Chart(bigRoot, { font: 30, xGap: 20, labelGap: 18, samples: 420, crisp: true, gridW: 2, gridA: .55, thW: 2, nowW: 2, fill: "fillG" });
+const ann = mk("g", {}, big);
+const FBOX = { l: 250, r: 1730, t: 330, b: 860 };
+// half-life spans, dots, tracer, crossing marker
+const spans = [0, 1].map(() => ({ bar: mk("line", { stroke: "#fff", "stroke-width": 3, "stroke-linecap": "round" }, ann),
+  t0: mk("line", { stroke: "#fff", "stroke-width": 3 }, ann), t1: mk("line", { stroke: "#fff", "stroke-width": 3 }, ann) }));
+const dots = [0, 1, 2].map(() => ({ drop: mk("line", { stroke: "#fff", "stroke-width": 2, "stroke-dasharray": "4 8", opacity: .5 }, ann),
+  c: mk("circle", { r: 11, fill: "#fff", stroke: "#060607", "stroke-width": 4 }, ann) }));
+const tracer = { halo: mk("circle", { r: 26, fill: "#fff", opacity: .25, filter: "url(#glowF)" }, ann), c: mk("circle", { r: 10, fill: "#fff" }, ann) };
+const xing = { link: mk("line", { stroke: "#fff", "stroke-width": 2, opacity: 0 }, ann),
+  ring: mk("circle", { fill: "none", stroke: C.green, "stroke-width": 4 }, ann), c: mk("circle", { r: 12, fill: C.green, stroke: "#060607", "stroke-width": 4 }, ann) };
+const ui = $("#ui");
+const uiEl = (cls, html) => { const e = document.createElement("div"); e.className = "abs " + cls; e.innerHTML = html; ui.appendChild(e); return e; };
+const DOT_H = [11, 16, 21];
+const dotLab = DOT_H.map((h, i) => uiEl("dl", `${Math.round(level(cafLogs(1), h, "exp"))} mg${i ? "<i>÷2</i>" : ""}`));
+const spanLab = [0, 1].map(() => uiEl("span", "5 h"));
+const xCaf = uiEl("callout", `<span class="tag">SLEEP</span><span class="txt">Below 0.5 mg/l at ${hhmm(CAF_SAFE)}</span>`);
+const xAlc = uiEl("callout", `<span class="tag">DRIVE</span><span class="txt">Below 0.5 ‰ at ${hhmm(ALC_SAFE)}</span>`);
+const pills = ALC.map((L) => uiEl("pill", L.n));
+const nowTag = uiEl("nowtag", "");
+
+/* ---------- state the timeline animates; sync() draws from it ---------- */
+const S = {
+  esp: 0, wLab: 1, hi: 0, mainY: 260, menuY: 260, confY: 260, wFlavor: 0,
+  // big chart
+  bl: 0, cw: 9.87, sw: 3.5, la: 0, x0: 4, x1: 28, yMax: 400, yMaxA: 1.2, mix: 0, g1: 0, fillA: 0,
+  cafA: 1, alcA: 0, aNow: 18, nowA: 1, trc: 11, trcA: 0, trc2: 20.5, trc2A: 0, annA: 0, xCafA: 0, xAlcA: 0, pillA: 1, dot0: 0, tog: 0,
+};
+const W = { x: 1290, y: 1500, k: 1, rx: 38, rz: -10, o: 1, sx: 0 };
+// zoom target: the screen's graph box lands exactly on the big chart's starting box
+const ZK = (FBOX.r - FBOX.l) / ((WBOX.r - WBOX.l) * 2);
+const ZX = (FBOX.l + FBOX.r) / 2 - ((WBOX.l + WBOX.r) / 2 - 130) * 2 * ZK;
+const ZY = (FBOX.t + FBOX.b) / 2 - ((WBOX.t + WBOX.b) / 2 - 130) * 2 * ZK;
+const B0 = { l: ZX + (WBOX.l - 130) * 2 * ZK, r: ZX + (WBOX.r - 130) * 2 * ZK, t: ZY + (WBOX.t - 130) * 2 * ZK, b: ZY + (WBOX.b - 130) * 2 * ZK };
+const BX = { ...B0 };
+// line widths that match the zoomed-in watch screen exactly (1 px lines, 1.4 px curve, in 260 px units)
+const SW0 = ZK, CW0 = 2.8 * ZK;
+S.sw = SW0; S.cw = CW0;
+
+/* ---------- timeline ---------- */
+gsap.ticker.lagSmoothing(0);
+const tl = gsap.timeline({ paused: true });
+const tw = (obj, to, t, d, ease = "power2.inOut") => tl.to(obj, { ...to, duration: d, ease }, t);
+const inner = (sel) => $$(sel).flatMap((e) => $$(".m > span", e));
+function rise(sel, t, st = .08, d = .7) { const els = typeof sel === "string" ? inner(sel) : sel; gsap.set(els, { yPercent: 112 }); tl.to(els, { yPercent: 0, duration: d, ease: "power4.out", stagger: st }, t); }
+function sink(sel, t, st = .04, d = .42) { const els = typeof sel === "string" ? inner(sel) : sel; tl.to(els, { yPercent: -112, duration: d, ease: "power3.in", stagger: st }, t); }
+function press(id, t) {
+  const b = btns[id];
+  tl.to(b.inner, { keyframes: [{ x: -7, duration: .07, ease: "power2.out" }, { x: 0, duration: .16, ease: "power2.out" }] }, t);
+  tl.fromTo(b.ring, { attr: { r: 18 }, opacity: .9 }, { attr: { r: 64 }, opacity: 0, duration: .55, ease: "power2.out", immediateRender: false }, t);
+}
+const lines = (el) => $$(".m > span", typeof el === "string" ? $(el) : el);
+
+// S1: the question
+rise("#hook", .15, .5, .8);
+sink("#hook", 2.72, .06);
+
+// S2: the watch rises; log an espresso in two presses
+tw(W, { y: 560, rx: 0, rz: 0 }, 2.95, 1.15, "power3.out");
+rise([...lines("#t2a")], 3.7, .08);
+press("start", 4.35); tw(S, { mainY: 0 }, 4.43, .3, "power2.out");
+press("start", 4.95); tw(S, { menuY: 0 }, 5.03, .3, "power2.out");
+press("start", 5.6); tw(S, { confY: 0 }, 5.68, .3, "power2.out");
+press("start", 6.25); tw(S, { mainY: 260, menuY: 260, confY: 260 }, 6.33, .3, "power2.in");
+tw(S, { esp: 1 }, 6.62, .8, "back.out(1.7)");
+tl.to(W, { keyframes: [{ sx: -4, duration: .05 }, { sx: 4, duration: .05 }, { sx: -3, duration: .05 }, { sx: 3, duration: .05 }, { sx: 0, duration: .05 }] }, 6.6);
+sink([...lines("#t2a")], 6.95, .03);
+rise([...lines("#t2b")], 7.25, .08);
+tw(S, { hi: 1 }, 7.5, .45, "power2.out");
+sink([...lines("#t2b")], 9.75, .03);
+
+// S3: dive into the graph
+tw(S, { hi: 0, wLab: 0 }, 9.95, .4, "power1.out");
+tw(W, { x: ZX, y: ZY, k: ZK }, 10.0, .95, "power3.inOut");
+tw(S, { bl: 1 }, 10.62, .3, "power1.inOut");
+tl.set(W, { o: 0 }, 10.95);
+tw(BX, { ...FBOX }, 11.0, 1.0, "power3.inOut");
+tw(S, { yMax: 140, sw: 1.25, cw: 6, fillA: .22 }, 11.0, 1.0, "power3.inOut");
+tw(S, { la: 1 }, 11.45, .5, "power1.out");
+rise([...lines("#h3")], 11.5, .08);
+gsap.set(["#toggle", "#fCaf", "#fAlc"], { opacity: 0, y: 18 });
+tw("#toggle", { opacity: 1, y: 0 }, 11.7, .5, "power3.out");
+tw("#fCaf", { opacity: 1, y: 0 }, 11.82, .5, "power3.out");
+tw(S, { dot0: 1, annA: 1 }, 12.3, .35, "back.out(2)");
+tw(S, { trcA: 1 }, 12.45, .2, "power1.out");
+tw(S, { trc: CAF_SAFE }, 12.55, 2.45, "sine.inOut");
+tw(S, { xCafA: 1 }, 14.95, .45, "power3.out");
+
+// S4: same engine, alcohol flavour
+tw(S, { annA: 0, trcA: 0, xCafA: 0, dot0: 0 }, 17.1, .35, "power1.in");
+sink([...lines("#h3")], 17.15, .04);
+tw(S, { tog: 1 }, 17.35, .5, "power3.inOut");
+tw("#fCaf", { opacity: 0, y: -14 }, 17.3, .3, "power1.in");
+tl.fromTo("#fAlc", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .5, ease: "power3.out", immediateRender: false }, 17.65);
+rise([...lines("#h4")], 17.5, .08);
+tw(S, { cafA: 0, nowA: 0, fillA: 0 }, 17.3, .4, "power1.in");
+tw(S, { x0: 18, x1: 24, mix: 1, g1: 1 }, 17.45, .9, "power3.inOut");
+tl.set(S, { alcA: 1 }, 18.25);
+tw(S, { nowA: 1, fillA: .22 }, 18.25, .3, "power1.out");
+tw(S, { aNow: 20.5 }, 18.4, 1.95, "power1.inOut");
+tw(S, { trc2A: 1 }, 20.35, .15);
+tw(S, { trc2: ALC_SAFE }, 20.4, .45, "power1.inOut");
+tw(S, { xAlcA: 1 }, 20.8, .45, "power3.out");
+
+// S5: back out to the watch, which now runs the alcohol flavour
+tw(S, { trc2A: 0, xAlcA: 0, pillA: 0 }, 22.15, .3, "power1.in");
+sink([...lines("#h4")], 22.2, .04);
+tw(["#toggle", "#fAlc"], { opacity: 0, y: -14 }, 22.2, .3, "power1.in");
+tw(BX, { ...B0 }, 22.35, .7, "power3.inOut");
+tw(S, { x0: 16, x1: 40, yMaxA: 1.0, sw: SW0, cw: CW0, g1: 0, fillA: 0 }, 22.35, .7, "power3.inOut");
+tw(S, { la: 0 }, 22.35, .3, "power1.in");
+tl.set(S, { wFlavor: 1 }, 22.8);
+tl.set(W, { o: 1 }, 22.86);
+tw(S, { bl: 0 }, 22.86, .26, "power1.inOut");
+tw(W, { x: 1290, y: 560, k: 1 }, 23.05, .95, "power3.inOut");
+tw(S, { wLab: 1 }, 23.6, .4, "power1.out");
+rise([...lines("#t5")], 23.75, .17);
+sink([...lines("#t5")], 26.45, .03);
+
+// S6: lockup, then back to black for the loop
+tw(W, { y: 2300, rx: 30, rz: 8 }, 26.55, .8, "power3.in");
+tw(W, { o: 0 }, 26.95, .4, "power1.in");
+gsap.set("#icons > div", { opacity: 0, scale: .4, y: 30 });
+tl.to("#icons > div", { opacity: 1, scale: 1, y: 0, duration: .6, ease: "back.out(2)", stagger: .1 }, 27.05);
+rise([...lines("#lockup")], 27.25, .14);
+tw("#lockup", { opacity: 0, scale: .985 }, 29.25, .55, "power2.in");
+tw("#glow", { opacity: 0 }, 26.6, .7, "power1.in");
+
+/* ---------- per-frame drawing ---------- */
+function sync(t) {
+  // watch
+  const ww = $("#watchWrap");
+  ww.style.transform = `translate(${W.x - 450 + W.sx}px, ${W.y - 800}px) perspective(1800px) rotateX(${W.rx}deg) rotate(${W.rz}deg) scale(${W.k})`;
+  ww.style.opacity = W.o;
+  $("#glow").style.transform = `translate(${W.x - 650}px, ${W.y - 650}px) scale(${W.k})`;
+
+  // watch screen pages
+  pgGraph.setAttribute("opacity", 1);
+  for (const [mnu, y] of [[mainMenu, S.mainY], [addMenu, S.menuY], [confMenu, S.confY]]) {
+    mnu.g.setAttribute("transform", `translate(0 ${y})`);
+    mnu.g.setAttribute("visibility", y < 259.9 ? "visible" : "hidden");
+  }
+
+  if (S.wFlavor < .5) {
+    const logs = cafLogs(S.esp), now = 11, lv = level(logs, now, "exp");
+    const safe = crossing(logs, "exp", now, SLEEP_MG);
+    hdr1.textContent = `Caffeine ${(lv / (KG * VD)).toFixed(1)} mg/l`;
+    hdr2.textContent = safe == null ? "Below Sleep threshold" : `Below 0.5 mg/l at ${hhmm(safe)}`;
+    wChart.render({ ...WBOX, x0: 4, x1: 28, yMax: 400, sw: 1, cw: 1.4, la: S.wLab, g4: 1, g1: 0, now, nowA: 1,
+      lines: [{ key: "max", v: 400, color: C.red, label: "Max", a: 1 }, { key: "opt", v: 200, color: C.blue, label: "Opt", a: 1 }, { key: "slp", v: SLEEP_MG, color: C.green, label: "Sleep", a: 1 }],
+      curves: [{ logs, mode: "exp", now, a: 1 }] });
+  } else {
+    const logs = ALC, now = 20.5, lv = level(logs, now, "lin"), safe = crossing(logs, "lin", now, .5);
+    hdr1.textContent = `Alcohol ${lv.toFixed(1)} ‰`;
+    hdr2.textContent = safe == null ? "Below Drive threshold" : `Below 0.5 ‰ at ${hhmm(safe)}`;
+    wChart.render({ ...WBOX, x0: 16, x1: 40, yMax: 1, sw: 1, cw: 1.4, la: S.wLab, g4: 1, g1: 0, now, nowA: 1,
+      lines: [{ key: "max", v: 1, color: C.red, label: "Max", a: 1 }, { key: "opt", v: 0, color: C.blue, label: "", a: 0 }, { key: "slp", v: .5, color: C.green, label: "Drive", a: 1 }],
+      curves: [{ logs, mode: "lin", now, a: 1 }] });
+  }
+  for (const e of [hdr1, hdr2]) e.setAttribute("opacity", S.wLab);
+  hiRing.setAttribute("opacity", S.hi * (0.75 + 0.25 * Math.sin(t * 6)));
+  hiRing.setAttribute("stroke-dasharray", `${S.hi * 460} 460`);
+
+  // big chart
+  $("#chart").style.opacity = S.bl;
+  if (S.bl > 0.001) drawBig(t);
+
+  // icons
+  for (const id of ["#tgMug", "#lkMug"]) { const g = $(id); if (g) $(".steam", g).setAttribute("d", steamPath(t, id.length)); }
+}
+
+function drawBig(t) {
+  const m = smooth(S.mix);
+  const box = { l: BX.l, r: BX.r, t: BX.t, b: BX.b };
+  const H = box.b - box.t;
+  // caffeine (mg) and alcohol (permille) each keep their own scale; lines blend while the flavour switches
+  const py = (v, ym) => box.b - (v / ym) * H;
+  const yC = S.yMax, yA = S.yMaxA, alcNow = S.aNow;
+  const g = bChart.render({ ...box, x0: S.x0, x1: S.x1, yMax: yC, sw: S.sw, cw: S.cw, la: S.la, g4: 1, g1: S.g1,
+    now: S.alcA > 0 ? alcNow : 11, nowA: S.nowA, fillA: S.fillA, fillCurve: S.alcA > 0 ? 1 : 0,
+    lines: [
+      { key: "max", y: lerp(py(400, yC), py(1, yA), m), color: C.red, label: "Max", a: 1 },
+      { key: "opt", y: py(200, yC), color: C.blue, label: "Opt", a: 1 - m },
+      { key: "slp", y: lerp(py(SLEEP_MG, yC), py(.5, yA), m), color: C.green, label: [["Sleep", 1 - m], ["Drive", m]], a: 1 }],
+    curves: [
+      { logs: cafLogs(1), mode: "exp", now: 11, a: S.cafA, yMax: yC },
+      S.alcA > 0 ? { logs: alcKnown(alcNow), mode: "lin", now: alcNow, a: S.alcA, yMax: yA } : null] });
+  const { X } = g, YC = g.Yof(yC), YA = g.Yof(yA);
+  const Y = YC;
+  const cafY = (h) => YC(level(cafLogs(1), h, "exp"));
+
+  // now tag, to the left of the line
+  const nowH = S.alcA > 0 ? alcNow : 11;
+  nowTag.textContent = `NOW ${hhmm(nowH)}`;
+  nowTag.style.transform = `translate(${X(nowH) - 12}px, ${box.t - 4}px) translate(-100%, 0)`;
+  nowTag.style.opacity = S.nowA * S.la;
+
+  // half-life: tracer runs along the projection, spans grow behind it
+  const tr = S.trc;
+  [[11, 16], [16, 21]].forEach(([a, b], i) => {
+    const e = spans[i], y = box.t + 22, x0 = X(a), x1 = X(clamp(tr, a, b));
+    const vis = S.annA * (tr > a ? 1 : 0);
+    e.bar.setAttribute("x1", x0); e.bar.setAttribute("x2", x1); e.bar.setAttribute("y1", y); e.bar.setAttribute("y2", y);
+    e.t0.setAttribute("x1", x0); e.t0.setAttribute("x2", x0); e.t0.setAttribute("y1", y - 12); e.t0.setAttribute("y2", y + 12);
+    e.t1.setAttribute("x1", x1); e.t1.setAttribute("x2", x1); e.t1.setAttribute("y1", y - 12); e.t1.setAttribute("y2", y + 12);
+    for (const k of ["bar", "t0", "t1"]) e[k].setAttribute("opacity", vis);
+    const done = smooth((tr - b + .3) / .5);
+    spanLab[i].style.transform = `translate(${(X(a) + X(b)) / 2}px, ${y - 50}px) translate(-50%, 0) scale(${.8 + .2 * done})`;
+    spanLab[i].style.opacity = S.annA * done;
+  });
+  DOT_H.forEach((h, i) => {
+    const p = i === 0 ? S.dot0 : smooth((tr - h) / .35);
+    const a = (i === 0 ? 1 : S.annA) * p, x = X(h), y = cafY(h);
+    dots[i].c.setAttribute("cx", x); dots[i].c.setAttribute("cy", y); dots[i].c.setAttribute("r", 11 * clamp(p * 1.15, 0, 1.15));
+    dots[i].c.setAttribute("opacity", a);
+    dots[i].drop.setAttribute("x1", x); dots[i].drop.setAttribute("x2", x); dots[i].drop.setAttribute("y1", y + 16); dots[i].drop.setAttribute("y2", box.b);
+    dots[i].drop.setAttribute("opacity", a * .5);
+    dotLab[i].style.transform = `translate(${x + 18}px, ${y - 52}px)`;
+    dotLab[i].style.opacity = a;
+  });
+  const trY = cafY(tr);
+  for (const c of [tracer.halo, tracer.c]) { c.setAttribute("cx", X(tr)); c.setAttribute("cy", trY); c.setAttribute("opacity", (c === tracer.halo ? .3 : 1) * S.trcA); }
+
+  // crossing markers
+  // callouts sit above the crossing, joined to it by a thin line
+  const cafBox = { x: X(CAF_SAFE), y: YC(SLEEP_MG) - 222 }, alcBox = { x: X(ALC_SAFE) + 34, y: YA(.5) - 196 };
+  const xc = S.xCafA > 0 ? { h: CAF_SAFE, y: YC(SLEEP_MG), a: S.xCafA, t0: 14.95, top: cafBox.y + 104 }
+    : S.xAlcA > 0 ? { h: ALC_SAFE, y: YA(.5), a: S.xAlcA, t0: 20.8, top: alcBox.y + 104 } : null;
+  if (xc) {
+    const x = X(xc.h), ph = ((t - xc.t0) % 1.4) / 1.4;
+    xing.c.setAttribute("cx", x); xing.c.setAttribute("cy", xc.y); xing.c.setAttribute("opacity", xc.a);
+    xing.ring.setAttribute("cx", x); xing.ring.setAttribute("cy", xc.y); xing.ring.setAttribute("r", 14 + ph * 46); xing.ring.setAttribute("opacity", xc.a * (1 - ph));
+    xing.link.setAttribute("x1", x); xing.link.setAttribute("x2", x); xing.link.setAttribute("y1", xc.top); xing.link.setAttribute("y2", xc.y - 16);
+    xing.link.setAttribute("opacity", xc.a * .6);
+  } else { for (const k of ["c", "ring", "link"]) xing[k].setAttribute("opacity", 0); }
+  xCaf.style.transform = `translate(${cafBox.x}px, ${cafBox.y + (1 - S.xCafA) * 24}px) translate(-50%, 0)`;
+  xCaf.style.opacity = S.xCafA;
+  xAlc.style.transform = `translate(${alcBox.x}px, ${alcBox.y + (1 - S.xAlcA) * 24}px) translate(-30px, 0)`;
+  xAlc.style.opacity = S.xAlcA;
+
+  // alcohol: drink pills pop as "now" passes each one; tracer to the crossing
+  ALC.forEach((L, i) => {
+    const p = S.alcA * smooth((alcNow - L.h) / .12 + .2);
+    const y = YA(level(alcKnown(Math.max(alcNow, L.h)), L.h, "lin"));
+    pills[i].style.transform = `translate(${X(L.h)}px, ${y - 74 - (1 - p) * 20}px) translate(-50%, 0) scale(${.7 + .3 * p})`;
+    pills[i].style.opacity = p * S.pillA;
+  });
+  const t2 = S.trc2, t2y = YA(level(ALC, t2, "lin"));
+  for (const c of [tracer.halo, tracer.c]) if (S.trc2A > 0) { c.setAttribute("cx", X(t2)); c.setAttribute("cy", t2y); c.setAttribute("opacity", (c === tracer.halo ? .3 : 1) * S.trc2A); }
+
+  // flavour toggle
+  const sc = $("#segCaf"), sa = $("#segAlc"), k = smooth(S.tog);
+  const pill = $("#togPill");
+  pill.style.left = `${lerp(sc.offsetLeft, sa.offsetLeft, k)}px`;
+  pill.style.width = `${lerp(sc.offsetWidth, sa.offsetWidth, k)}px`;
+  sc.style.color = k < .5 ? "#000" : "#9a9aa0"; sa.style.color = k >= .5 ? "#000" : "#9a9aa0";
+}
+
+window.DURATION = DURATION;
+window.seek = (t) => { tl.time(Math.min(t, DURATION - 1e-4), false); sync(t); };
+const q = new URLSearchParams(location.search);
+Promise.all([document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('700 40px "Barlow Condensed"'), document.fonts.load('500 40px "Barlow"'), document.fonts.load('600 40px "Barlow"')])
+  .then(() => document.fonts.ready).then(() => {
+    seek(+q.get("t") || 0);
+    if (q.has("play")) {
+      const fit = () => { $("#stage").style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }; fit(); onresize = fit;
+      const t0 = performance.now() - (+q.get("t") || 0) * 1000;
+      (function loop() { seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+    }
+    window.READY = true;
+  });
+</script>
+</body>
+</html>

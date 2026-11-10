@@ -1,0 +1,13 @@
+{
+  "name": "garmin-substance-tracker-motion",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "gsap": "^3.13.0",
+    "playwright-core": "^1.50.0"
+  }
+}
