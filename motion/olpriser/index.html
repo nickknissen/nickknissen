@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8" />
+<title>ølpriser.dk — motion</title>
+<!--
+  30 s motion graphic for ølpriser.dk, 1920x1080.
+  Every frame is a pure function of time: window.seek(seconds) renders it.
+  Open with ?play to watch in a browser, ?t=12.5 to inspect one frame.
+  Figures come from the catalogue database (snapshot 2026-10-19).
+-->
+<style>
+  @font-face {
+    font-family: "Inter";
+    src: url("assets/InterVariable.ttf") format("truetype");
+    font-weight: 100 900;
+  }
+  :root {
+    --ink: #18181b;
+    --cream: #fff8ed;
+    --coral: #e8604c;
+    --coral-deep: #b9412f;
+    --amber: #f9b90f;
+    --z100: #f4f4f5;
+    --z200: #e4e4e7;
+    --z300: #d4d4d8;
+    --z400: #a1a1aa;
+    --z500: #71717a;
+    --emerald: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--ink); overflow: hidden; }
+  body {
+    font-family: "Inter", sans-serif;
+    font-feature-settings: "tnum", "cv11", "ss03";
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    background: var(--ink); transform-origin: 0 0;
+  }
+  #world { position: absolute; inset: 0; clip-path: circle(1200px at 960px 540px); }
+  .layer { position: absolute; inset: 0; }
+  .hidden { visibility: hidden; }
+
+  /* masked word reveal */
+  .w { display: inline-block; overflow: hidden; vertical-align: top;
+       padding: .1em .05em .2em; margin: -.1em -.05em -.2em; }
+  /* 145%: far enough that tall glyphs (É) stay fully outside the mask */
+  .wi { display: inline-block; transform: translateY(145%); will-change: transform; }
+
+  .eyebrow { font-size: 24px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  .coral { color: var(--coral); }
+
+  /* ---------- S1 ---------- */
+  #inkbg { background: radial-gradient(circle at 50% 46%, #2b2b30 0, var(--ink) 62%); }
+  #s1 .title { position: absolute; left: 0; right: 0; top: 352px; text-align: center;
+    font-size: 168px; font-weight: 800; letter-spacing: -.045em; line-height: 1.02; color: var(--cream); }
+  #s1 .sub { position: absolute; left: 0; right: 0; top: 742px; text-align: center;
+    font-size: 30px; font-weight: 500; color: var(--z400); letter-spacing: -.005em; }
+  .chip { position: absolute; width: 0; height: 0; }
+  .chip .float { position: absolute; left: 0; top: 0; }
+  .chip .card {
+    position: absolute; transform: translate(-50%, -50%);
+    background: #fff; border-radius: 22px; padding: 18px 26px 20px; white-space: nowrap;
+    box-shadow: 0 18px 40px -12px rgba(0,0,0,.55);
+  }
+  .chip .shop { font-size: 17px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--z500); }
+  .chip .price { font-size: 52px; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-top: 2px; }
+  .chip .price small { font-size: 22px; font-weight: 600; color: var(--z400); letter-spacing: 0; margin-left: 6px; }
+  .chip .ring { position: absolute; inset: -7px; border-radius: 28px; border: 5px solid var(--coral); opacity: 0; }
+
+  /* ---------- cream world ---------- */
+  #cream { background: var(--cream); clip-path: circle(0px at 960px 540px); }
+  .pattern { position: absolute; inset: -60px; }
+  .pattern svg { width: 100%; height: 100%; }
+
+  #dot { position: absolute; left: 960px; top: 540px; width: 30px; height: 30px; margin: -15px;
+    border-radius: 50%; background: var(--coral); transform: scale(0); }
+
+  /* ---------- S2 search ---------- */
+  #s2 .title { position: absolute; left: 0; right: 0; top: 232px; text-align: center;
+    font-size: 132px; font-weight: 800; letter-spacing: -.045em; line-height: 1.06; }
+  #pill {
+    position: absolute; left: 960px; top: 540px; width: 30px; height: 30px;
+    transform: translate(-50%, -50%); border-radius: 80px; background: var(--coral);
+    border: 0 solid var(--z200); overflow: hidden;
+    box-shadow: 0 30px 60px -28px rgba(24,24,27,.28);
+  }
+  #pill .in { position: absolute; left: 0; top: 0; width: 1100px; height: 124px; opacity: 0;
+    display: flex; align-items: center; padding: 0 14px 0 44px; }
+  #pill svg.mag { width: 44px; height: 44px; flex: none; stroke: var(--z400); }
+  #typed { font-size: 46px; font-weight: 500; letter-spacing: -.02em; margin-left: 24px; white-space: pre; }
+  #caret { width: 4px; height: 56px; background: var(--coral); margin-left: 4px; border-radius: 2px; }
+  #btn { margin-left: auto; height: 96px; padding: 0 52px; border-radius: 60px; background: var(--ink);
+    color: #fff; font-size: 38px; font-weight: 700; display: flex; align-items: center; letter-spacing: -.01em; }
+
+  /* ---------- S3 compare ---------- */
+  #s3 { transform-origin: 960px 600px; }
+  #beer { position: absolute; left: 130px; top: 196px; width: 440px; }
+  #beer .art { width: 440px; height: 340px; border-radius: 30px; background: #fff; border: 2px solid var(--z200);
+    display: grid; place-items: center; overflow: hidden; }
+  #beer h2 { font-size: 54px; font-weight: 800; letter-spacing: -.04em; line-height: 1.04; margin-top: 30px; }
+  #beer .brew { font-size: 25px; font-weight: 500; color: var(--z500); margin-top: 12px; }
+  #beer .tags { display: flex; gap: 10px; margin-top: 20px; }
+  #beer .tags span { font-size: 21px; font-weight: 600; padding: 7px 16px; border-radius: 40px;
+    background: rgba(24,24,27,.07); color: #3f3f46; white-space: nowrap; }
+  #gap { position: absolute; left: 130px; top: 796px; width: 440px; }
+  #gap .num { font-size: 132px; font-weight: 800; letter-spacing: -.05em; line-height: 1; color: var(--coral); }
+  #gap .num small { font-size: 54px; letter-spacing: -.02em; margin-left: 10px; }
+  #gap .lbl { font-size: 27px; font-weight: 600; margin-top: 6px; }
+  #gap .rule { height: 6px; width: 440px; background: var(--ink); border-radius: 3px; margin-bottom: 22px;
+    transform-origin: 0 50%; transform: scaleX(0); }
+
+  #table { position: absolute; left: 650px; top: 196px; width: 1140px; height: 800px; background: #fff;
+    border-radius: 34px; border: 2px solid var(--z200); box-shadow: 0 40px 80px -40px rgba(24,24,27,.25); }
+  #table .head { height: 92px; display: flex; align-items: center; justify-content: space-between; padding: 0 44px;
+    border-bottom: 2px solid var(--z100); }
+  #table .head b { font-size: 34px; font-weight: 800; letter-spacing: -.03em; }
+  #table .head span { font-size: 22px; font-weight: 600; color: var(--z500); }
+  #sorted { color: var(--coral-deep); }
+  #rows { position: absolute; left: 22px; right: 22px; top: 100px; height: 640px; }
+  .row { position: absolute; left: 0; right: 0; height: 80px; display: flex; align-items: center; padding: 0 22px;
+    border-radius: 20px; }
+  .row .hl { position: absolute; inset: 3px 0; border-radius: 20px; background: rgba(232,96,76,.11); opacity: 0; }
+  .row .name { position: relative; width: 400px; flex: none; }
+  .row .name b { font-size: 29px; font-weight: 700; letter-spacing: -.02em; }
+  .row .name i { font-style: normal; display: inline-block; margin-left: 12px; font-size: 17px; font-weight: 800;
+    letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--coral); padding: 4px 12px;
+    border-radius: 30px; transform: scale(0); vertical-align: 5px; }
+  .row .name u { text-decoration: none; display: block; font-size: 18px; font-weight: 600; color: #059669; margin-top: 1px; }
+  .row .name u::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--emerald); margin-right: 9px; vertical-align: 1px; }
+  .row .track { position: relative; flex: 1; height: 12px; border-radius: 6px; background: var(--z100); overflow: hidden; }
+  .row .fill { position: absolute; inset: 0; border-radius: 6px; background: var(--z300); transform-origin: 0 50%;
+    transform: scaleX(0); }
+  .row .p { position: relative; width: 210px; flex: none; text-align: right; font-size: 42px; font-weight: 800;
+    letter-spacing: -.035em; transform-origin: 100% 50%; }
+  .row .p small { font-size: 20px; font-weight: 600; color: var(--z400); margin-left: 6px; letter-spacing: 0; }
+  #table .foot { position: absolute; left: 44px; bottom: 20px; font-size: 21px; font-weight: 600; color: var(--z400); }
+
+  /* ---------- wipe ---------- */
+  .wipe { position: absolute; top: -200px; left: 0; width: 2700px; height: 1480px; transform: translateX(-3100px) skewX(-12deg); }
+
+  /* ---------- S4 chart ---------- */
+  #s4 .eyebrow { position: absolute; left: 150px; top: 108px; color: var(--z500); }
+  #s4 .title { position: absolute; left: 144px; top: 146px; font-size: 124px; font-weight: 800; letter-spacing: -.045em; line-height: 1.06; }
+  #chart { position: absolute; inset: 0; }
+  #chart text { font-family: "Inter"; font-size: 22px; font-weight: 600; fill: var(--z400); }
+  #tip { position: absolute; left: 0; top: 0; }
+  #tip .b { position: absolute; transform: translate(-50%, -100%); margin-top: -30px; background: var(--ink); color: #fff;
+    font-size: 34px; font-weight: 800; letter-spacing: -.02em; padding: 10px 22px; border-radius: 18px; white-space: nowrap; }
+  #tip .b small { font-size: 19px; font-weight: 600; opacity: .65; margin-left: 12px; letter-spacing: 0; }
+  #head { position: absolute; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: var(--coral);
+    border: 6px solid #fff; box-shadow: 0 4px 14px rgba(185,65,47,.45); }
+  .ping { position: absolute; width: 30px; height: 30px; margin: -15px; border-radius: 50%; border: 4px solid var(--coral); opacity: 0; }
+  #toast { position: absolute; left: 1130px; top: 96px; width: 640px; background: var(--ink); color: #fff; border-radius: 30px;
+    padding: 24px 28px; display: flex; gap: 22px; align-items: center; box-shadow: 0 40px 70px -30px rgba(24,24,27,.6); }
+  #toast .ico { width: 84px; height: 84px; border-radius: 22px; background: var(--coral); flex: none; display: grid; place-items: center; }
+  #toast .ico svg { width: 46px; height: 46px; transform-origin: 50% 8%; }
+  #toast .t1 { font-size: 22px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #fda493; }
+  #toast .t2 { font-size: 31px; font-weight: 700; letter-spacing: -.02em; margin-top: 3px; white-space: nowrap; }
+  #toast .t3 { font-size: 22px; font-weight: 500; color: var(--z400); margin-top: 2px; }
+  #toast .pct { margin-left: auto; align-self: flex-start; font-size: 22px; font-weight: 800; background: #fff; color: var(--coral-deep);
+    padding: 6px 13px; border-radius: 30px; white-space: nowrap; }
+
+  /* ---------- S5 numbers ---------- */
+  #coral { background: var(--coral); clip-path: circle(0px at 1770px 736px); }
+  #s5 .eyebrow { position: absolute; left: 160px; top: 104px; color: var(--ink); }
+  .stat { position: absolute; left: 152px; display: flex; align-items: baseline; gap: 34px; }
+  .stat .n { display: flex; font-size: 184px; font-weight: 800; letter-spacing: -.05em; line-height: 1; color: var(--cream); height: 1em; }
+  .stat .col { display: block; height: 1em; overflow: hidden; }
+  .stat .reel { display: block; will-change: transform; }
+  .stat .reel span { display: block; height: 1em; }
+  .stat .lbl { font-size: 50px; font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
+  #daily { position: absolute; right: 150px; top: 96px; display: flex; align-items: center; gap: 14px; background: var(--ink);
+    color: var(--cream); font-size: 25px; font-weight: 700; padding: 13px 26px; border-radius: 50px; }
+  #daily i { width: 14px; height: 14px; border-radius: 50%; background: #34d399; display: block; }
+
+  /* ---------- pour + S6 ---------- */
+  #pour svg { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: visible; }
+  #s6 { background: var(--cream); }
+  #logo { position: absolute; left: 960px; top: 418px; width: 1180px; margin-left: -590px; margin-top: -197px; }
+  #s6 .tag { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 68px; font-weight: 700; letter-spacing: -.035em; }
+  #url { position: absolute; left: 960px; top: 838px; transform: translate(-50%, -50%); background: var(--ink); color: var(--cream);
+    font-size: 44px; font-weight: 700; letter-spacing: -.015em; padding: 20px 50px; border-radius: 80px; white-space: nowrap; }
+  #url span { color: #ff8a73; }
+  #bubbles { position: absolute; inset: 0; }
+  #bubbles i { position: absolute; left: 0; top: 0; border-radius: 50%; border: 4px solid #f6cf74; display: block; }
+</style>
+</head>
+<body>
+<div id="stage">
+ <div id="world">
+  <div class="layer" id="inkbg"></div>
+
+  <!-- S1: same beer, fourteen prices -->
+  <div class="layer" id="s1">
+    <div id="chips"></div>
+    <div class="title"><div data-split>Samme øl.</div><div data-split><em class="coral">14 priser.</em></div></div>
+    <div class="sub">Trappistes Rochefort 10 · på lager i 14 danske webshops</div>
+  </div>
+
+  <div class="layer" id="cream"><div class="pattern" id="pat1"></div></div>
+  <div id="dot"></div>
+
+  <!-- S2: one search -->
+  <div class="layer" id="s2">
+    <div class="title"><div data-split>Én søgning.</div><div data-split><em class="coral">98</em> danske webshops.</div></div>
+  </div>
+  <div id="pill"><div class="in">
+    <svg class="mag" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+    <span id="typed"></span><span id="caret"></span>
+    <div id="btn">Søg</div>
+  </div></div>
+
+  <!-- S3: compare -->
+  <div class="layer hidden" id="s3">
+    <div id="beer">
+      <div class="art">
+        <svg width="440" height="340" viewBox="0 0 440 340">
+          <rect width="440" height="340" fill="#fdf1dc"/>
+          <circle cx="220" cy="196" r="128" fill="#f9b90f" opacity=".28"/>
+          <g transform="translate(220 176) rotate(14) scale(.9) translate(-60 -168)">
+            <path d="M44 22h32v54c0 30 30 42 30 86v150c0 12-8 20-20 20H34c-12 0-20-8-20-20V162c0-44 30-56 30-86z" fill="#4a2c1d"/>
+            <path d="M28 150c2-22 16-38 20-52v170H20V170c0-8 4-14 8-20z" fill="#6b4530" opacity=".7"/>
+            <rect x="40" y="6" width="40" height="20" rx="5" fill="#e8604c"/>
+            <rect x="14" y="184" width="92" height="104" fill="#fff8ed"/>
+            <rect x="14" y="184" width="92" height="14" fill="#e8604c"/>
+            <text x="60" y="252" text-anchor="middle" font-family="Inter" font-weight="800" font-size="52" letter-spacing="-3" fill="#18181b">10</text>
+            <rect x="34" y="266" width="52" height="5" rx="2.5" fill="#18181b" opacity=".25"/>
+          </g>
+        </svg>
+      </div>
+      <h2><div data-split>Trappistes</div><div data-split>Rochefort 10</div></h2>
+      <div class="brew">Abbaye Notre-Dame de Saint-Rémy</div>
+      <div class="tags"><span>Belgian Quadrupel</span><span>11,3 %</span><span>★ 4,04</span></div>
+    </div>
+    <div id="gap">
+      <div class="rule"></div>
+      <div class="num"><span id="gapn">0</span><small>kr.</small></div>
+      <div class="lbl">mellem billigst og dyrest</div>
+    </div>
+    <div id="table">
+      <div class="head"><b>Alle butikker</b><span>14 på lager<span id="sorted"> · sorteret efter pris</span></span></div>
+      <div id="rows"></div>
+      <div class="foot">+ 6 butikker mere</div>
+    </div>
+  </div>
+
+  <!-- S4: price history -->
+  <div class="layer hidden" id="s4">
+    <div class="eyebrow">Trappistes Rochefort 10 · laveste pris</div>
+    <div class="title" data-split>Prishistorik.</div>
+    <svg id="chart" viewBox="0 0 1920 1080">
+      <defs>
+        <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e8604c" stop-opacity=".30"/><stop offset="1" stop-color="#e8604c" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="reveal"><rect id="revealRect" x="0" y="0" width="0" height="1080"/></clipPath>
+      </defs>
+      <g id="grid"></g>
+      <path id="areaPath" fill="url(#area)" clip-path="url(#reveal)"/>
+      <path id="line" fill="none" stroke="#e8604c" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+    <div class="ping" id="ping1"></div><div class="ping" id="ping2"></div>
+    <div id="tip"><div id="head"></div><div class="b"><span id="tipv">48</span> kr.<small id="tipd"></small></div></div>
+    <div id="toast">
+      <div class="ico"><svg id="bell" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.5A6.2 6.2 0 0 1 18.2 10.6v3.6l1.7 2.9a.9.9 0 0 1-.8 1.4H4.9a.9.9 0 0 1-.8-1.4l1.7-2.9v-3.6A6.2 6.2 0 0 1 10.4 4.6v-.5A1.6 1.6 0 0 1 12 2.5zM9.6 20h4.8a2.4 2.4 0 0 1-4.8 0z"/></svg></div>
+      <div><div class="t1">Ølalarm</div><div class="t2">Rochefort 10 · 33 kr.</div><div class="t3">Laveste pris i år · Ølparadiset</div></div>
+      <div class="pct">↘ −25 %</div>
+    </div>
+  </div>
+
+  <div class="layer" id="wipes"><div class="wipe" id="wipeA" style="background:var(--ink)"></div><div class="wipe" id="wipeB" style="background:var(--coral)"></div></div>
+
+  <!-- S5: the catalogue in numbers -->
+  <div class="layer" id="coral"></div>
+  <div class="layer hidden" id="s5">
+    <div class="eyebrow">Ølpriser i tal</div>
+    <div id="daily"><i></i>Opdateres dagligt</div>
+    <div id="stats"></div>
+  </div>
+
+  <!-- pour -->
+  <div class="layer" id="pour"><svg viewBox="0 0 1920 1080"><path id="beerWave" fill="#f9b90f"/><g id="beerBub" fill="none" stroke="#fde08a" stroke-width="4"></g><g id="foam" fill="#fff8ed"></g></svg></div>
+
+  <!-- S6: lockup -->
+  <div class="layer hidden" id="s6">
+    <div class="pattern" id="pat2"></div>
+    <div id="bubbles"></div>
+    <img id="logo" src="assets/logo-long.png" alt="" />
+    <div class="tag" data-split>Craftøl i danske webshops.</div>
+    <div id="url">ølpriser<span>.dk</span></div>
+  </div>
+ </div>
+</div>
+
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+"use strict";
+const DURATION = 30;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+// seeded RNG so every render is identical
+let seed = 20261019;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const dk = (n) => String(n).replace(".", ",");
+
+/* ---------- data (catalogue snapshot 2026-10-19) ---------- */
+const SHOPS = [
+  ["Trappist.dk", 36], ["Tønden", 42.75], ["brygshoppen.dk", 44], ["Næstved Vinkompagni", 44.95],
+  ["Drink A Beer", 45], ["Humledrik", 45], ["Gourmet-Butikken", 45], ["Vild med Vin", 48],
+  ["beershoppen.dk", 50], ["Bevco", 50], ["ØL2GO", 50], ["Klosterbryggeriet", 51],
+  ["Uhrskov Vine", 55], ["Vinshoppen", 56],
+];
+// lowest listed price for one 33 cl bottle: [days since 7 Jan 2026, kr.]
+const HISTORY = [[0, 48], [54, 44], [72, 45], [104, 44], [119, 39], [186, 44], [220, 36], [240, 33], [255, 36]];
+const LAST_DAY = 285, LOW_DAY = 247;
+const STATS = [["98", "webshops"], ["12.242", "øl"], ["1.207", "bryggerier"], ["1.282.828", "prisobservationer"]];
+
+/* ---------- helpers ---------- */
+function split(root) {
+  const wrap = (text, cls) => text.split(/(\s+)/).map(s => /^\s+$/.test(s) ? s : s ? `<span class="w"><span class="wi ${cls || ""}">${s}</span></span>` : "").join("");
+  let out = "";
+  root.childNodes.forEach(n => { out += n.nodeType === 3 ? wrap(n.textContent) : wrap(n.textContent, n.className); });
+  root.innerHTML = out;
+}
+$$("[data-split]").forEach(split);
+const words = (sel) => $$(sel + " .wi");
+
+const GLYPHS = {
+  pint: '<path d="M26 4 L34 90 Q35 97 42 97 L58 97 Q65 97 66 90 L74 4 Z"/><path d="M30 26 L70 26"/>',
+  tulip: '<path d="M29 4 C28 24 36 35 45 40 L46 60 L36 66 Q31 69 33 72 L67 72 Q69 69 64 66 L54 60 L55 40 C64 35 72 24 71 4 Z"/><path d="M33 18 L67 18"/>',
+  bottle: '<path d="M42 12 L42 28 C42 38 32 41 32 54 L32 90 Q32 96 38 96 L62 96 Q68 96 68 90 L68 54 C68 41 58 38 58 28 L58 12 Z"/><path d="M41 4 L59 4 L59 12 L41 12 Z"/><path d="M32 60 L68 60"/><path d="M32 84 L68 84"/>',
+  hop: '<path d="M50 14 C68 15 79 30 77 49 C75 70 64 84 50 93 C36 84 25 70 23 49 C21 30 32 15 50 14 Z"/><path d="M40 20 Q50 28 60 20"/><path d="M33 33 Q50 44 67 33"/><path d="M29 49 Q50 61 71 49"/><path d="M33 66 Q50 77 67 66"/><path d="M50 14 L50 4"/>',
+  barley: '<path d="M50 98 L50 80"/><ellipse rx="4.5" ry="9" transform="translate(44 74) rotate(-30)"/><ellipse rx="4.5" ry="9" transform="translate(42 58) rotate(-32)"/><ellipse rx="4.5" ry="9" transform="translate(41 42) rotate(-34)"/><ellipse rx="4.5" ry="9" transform="translate(56 66) rotate(30)"/><ellipse rx="4.5" ry="9" transform="translate(58 50) rotate(32)"/><ellipse rx="4.5" ry="9" transform="translate(59 34) rotate(34)"/><ellipse rx="4.5" ry="9" transform="translate(50 22)"/><path d="M48 14 L40 0"/><path d="M50 13 L50 0"/><path d="M52 14 L60 0"/>',
+  leaf: '<path d="M50 96 C24 78 22 38 50 6 C78 38 76 78 50 96 Z"/><path d="M50 92 L50 12"/><path d="M50 70 Q38 64 32 52"/><path d="M50 70 Q62 64 68 52"/><path d="M50 46 Q40 42 36 32"/><path d="M50 46 Q60 42 64 32"/>',
+};
+// the site's hop-and-glass backdrop, laid out on a jittered grid
+function pattern(host, stroke) {
+  const names = Object.keys(GLYPHS), items = [];
+  const cols = 8, rws = 5, cw = 2040 / cols, ch = 1200 / rws;
+  let svg = `<svg viewBox="0 0 2040 1200"><g fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">`;
+  for (let r = 0; r < rws; r++) for (let c = 0; c < cols; c++) {
+    const x = (c + .2 + rnd() * .6) * cw, y = (r + .2 + rnd() * .6) * ch;
+    const g = names[(c * 3 + r * 5 + Math.floor(rnd() * 3)) % names.length];
+    const it = { x, y, rot: rnd() * 360, s: .85 + rnd() * .75, ph: rnd() * 6.28, sp: .35 + rnd() * .5 };
+    items.push(it);
+    svg += `<g>${GLYPHS[g]}</g>`;
+  }
+  host.innerHTML = svg + "</g></svg>";
+  const gs = $$("svg > g > g", host);
+  return (t) => gs.forEach((g, i) => { const it = items[i];
+    g.setAttribute("transform", `translate(${it.x} ${it.y + Math.sin(t * it.sp + it.ph) * 9}) rotate(${it.rot + Math.sin(t * it.sp * .8 + it.ph) * 7}) scale(${it.s}) translate(-50 -50)`); });
+}
+const pat1 = pattern($("#pat1"), "#f0e4cb"), pat2 = pattern($("#pat2"), "#f0e4cb");
+
+/* ---------- S1 chips ---------- */
+const CHIP_POS = [[250, 170], [640, 128], [1012, 176], [1384, 122], [1694, 196], [184, 430], [232, 700], [1738, 446], [1688, 716], [262, 946], [640, 912], [1010, 958], [1372, 906], [1690, 952]];
+const CHIP_ORDER = [8, 0, 12, 5, 3, 13, 9, 1, 6, 11, 2, 7, 10, 4]; // which shop sits at which position
+const chips = CHIP_POS.map(([x, y], i) => {
+  const [name, price] = SHOPS[CHIP_ORDER[i]];
+  const c = el("div", "chip", `<div class="float"><div class="card"><div class="ring"></div><div class="shop">${name}</div><div class="price">${dk(price)}<small>kr.</small></div></div></div>`);
+  c.style.left = x + "px"; c.style.top = y + "px";
+  $("#chips").appendChild(c);
+  return { el: c, float: c.firstChild, x, y, rot: (rnd() - .5) * 13, ph: rnd() * 6.28, sp: .8 + rnd() * .7, price };
+});
+
+/* ---------- S3 rows ---------- */
+const ROW_SHOPS = [13, 0, 8, 1, 5, 7, 2, 12]; // unsorted arrival order
+const ROWH = 80, PMIN = 30, PMAX = 56;
+const rows = ROW_SHOPS.map((si, i) => {
+  const [name, price] = SHOPS[si];
+  const r = el("div", "row", `<div class="hl"></div><div class="name"><b>${name}</b><i>Bedst</i><u>På lager</u></div><div class="track"><div class="fill"></div></div><div class="p">${dk(price)}<small>kr.</small></div>`);
+  $("#rows").appendChild(r);
+  return { el: r, price, i };
+});
+[...rows].sort((a, b) => a.price - b.price).forEach((r, k) => r.rank = k);
+const best = rows.find(r => r.rank === 0);
+
+/* ---------- S4 chart ---------- */
+const X0 = 150, X1 = 1770, YB = 880, PX = 24;
+const cx = (d) => X0 + d / LAST_DAY * (X1 - X0), cy = (p) => YB - (p - 30) * PX;
+const pts = [];
+HISTORY.forEach(([d, p], i) => { if (i) pts.push([cx(d), cy(HISTORY[i - 1][1])]); pts.push([cx(d), cy(p)]); });
+pts.push([cx(LAST_DAY), cy(HISTORY.at(-1)[1])]);
+const lineD = "M" + pts.map(p => p.join(",")).join("L");
+$("#line").setAttribute("d", lineD);
+$("#areaPath").setAttribute("d", lineD + `L${X1},${YB}L${X0},${YB}Z`);
+const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+const LEN = cum.at(-1);
+const at = (len) => { let i = 1; while (i < pts.length - 1 && cum[i] < len) i++; const f = (len - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+  return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; };
+// path length where the line reaches the middle of the 33 kr. plateau
+const lowIdx = pts.findIndex(p => p[1] === cy(33));
+const P_LOW = (cum[lowIdx] + (cx(LOW_DAY) - pts[lowIdx][0])) / LEN;
+$("#line").style.strokeDasharray = LEN + 2;
+const MONTHS = [["jan", 0], ["feb", 25], ["mar", 53], ["apr", 84], ["maj", 114], ["jun", 145], ["jul", 175], ["aug", 206], ["sep", 237], ["okt", 267]];
+$("#grid").innerHTML = [30, 35, 40, 45, 50].map(p => `<g class="gl"><line x1="${X0}" x2="${X1}" y1="${cy(p)}" y2="${cy(p)}" stroke="#eaddc4" stroke-width="2" ${p > 30 ? 'stroke-dasharray="3 9" stroke-linecap="round"' : ""}/><text x="${X0 - 22}" y="${cy(p) + 8}" text-anchor="end">${p}</text></g>`).join("")
+  + MONTHS.map(([m, d]) => `<text class="mo" x="${cx(d)}" y="${YB + 46}">${m}</text>`).join("");
+const dateAt = (day) => { const d = new Date(Date.UTC(2026, 0, 7 + Math.round(day))); return d.getUTCDate() + ". " + MONTHS[d.getUTCMonth()][0] + "."; };
+
+/* ---------- S5 odometers ---------- */
+const reels = [];
+STATS.forEach(([num, label], i) => {
+  const s = el("div", "stat"); s.style.top = (196 + i * 205) + "px";
+  const n = el("div", "n"), mine = [];
+  [...num].forEach(ch => {
+    if (ch === ".") { n.appendChild(el("span", "", ".")); return; }
+    const d = +ch, seq = []; for (let k = 0; k <= 10 + d; k++) seq.push(k % 10);
+    const col = el("span", "col", `<span class="reel">${seq.map(v => `<span>${v}</span>`).join("")}</span>`);
+    n.appendChild(col); mine.push({ reel: col.firstChild, to: -(10 + d) / seq.length * 100 });
+  });
+  s.appendChild(n); s.appendChild(el("div", "lbl", label)); $("#stats").appendChild(s);
+  reels.push({ el: s, n, lbl: s.lastChild, cols: mine });
+});
+
+/* ---------- pour ---------- */
+const foamBumps = []; for (let x = -60; x < 2000; x += 92) foamBumps.push({ x: x + rnd() * 30, r: 66 + rnd() * 40, ph: rnd() * 6.28 });
+$("#foam").innerHTML = foamBumps.map(b => `<circle cx="${b.x}" r="${b.r}"/>`).join("") + '<rect x="-20" width="1960" height="1500"/>';
+const foamCircles = $$("#foam circle"), foamRect = $("#foam rect");
+const beerBubs = Array.from({ length: 26 }, () => ({ x: rnd() * 1920, y: rnd() * 1400, r: 8 + rnd() * 20, sp: 220 + rnd() * 260, ph: rnd() * 6.28 }));
+$("#beerBub").innerHTML = beerBubs.map(() => "<circle/>").join("");
+const beerBubEls = $$("#beerBub circle");
+const s6Bubs = Array.from({ length: 20 }, () => { const b = { x: rnd() * 1920, y: rnd() * 1200, r: 9 + rnd() * 22, sp: 34 + rnd() * 60, ph: rnd() * 6.28 };
+  const e = el("i"); e.style.width = e.style.height = b.r * 2 + "px"; $("#bubbles").appendChild(e); b.el = e; return b; });
+
+/* ---------- state driven by the timeline ---------- */
+const S = { typed: 0, gap: 0, draw: 0, beerY: 1300, foamY: 1400, t: 0 };
+const TYPE = "rochefort 10";
+
+function sync(t) {
+  S.t = t;
+  // ambient: chips bob, backdrop sways
+  chips.forEach(c => { c.float.style.transform = `translate(${Math.sin(t * c.sp + c.ph) * 7}px, ${Math.cos(t * c.sp * .9 + c.ph) * 9}px) rotate(${c.rot + Math.sin(t * c.sp * .7 + c.ph) * 1.6}deg)`; });
+  if (t > 4 && t < 21.2) pat1(t);
+  if (t > 26) pat2(t);
+  // search
+  $("#typed").textContent = TYPE.slice(0, Math.round(S.typed));
+  $("#caret").style.opacity = (S.typed > 0 && S.typed < TYPE.length) || Math.floor(t * 2.2) % 2 === 0 ? 1 : 0;
+  $("#gapn").textContent = Math.round(S.gap);
+  // chart
+  const len = LEN * S.draw, [hx, hy] = at(len);
+  $("#line").style.strokeDashoffset = (LEN + 2) - len;
+  $("#revealRect").setAttribute("width", hx);
+  $("#tip").style.transform = `translate(${hx}px, ${hy}px)`;
+  $("#tip .b").style.left = Math.min(0, 1800 - (hx + 125)) + "px"; // keep the label on screen
+  $("#tipv").textContent = Math.round(30 + (YB - hy) / PX);
+  $("#tipd").textContent = dateAt((hx - X0) / (X1 - X0) * LAST_DAY);
+  // pour
+  let d = `M-20,${S.beerY}`;
+  for (let x = 0; x <= 1940; x += 60) d += `L${x},${S.beerY + Math.sin(x / 210 + t * 5) * 22 + Math.sin(x / 90 - t * 7) * 8}`;
+  $("#beerWave").setAttribute("d", d + "L1940,2400L-20,2400Z");
+  beerBubs.forEach((b, i) => { const y = S.beerY + 80 + ((b.y - t * b.sp) % 1300 + 1300) % 1300;
+    beerBubEls[i].setAttribute("cx", b.x + Math.sin(t * 3 + b.ph) * 14); beerBubEls[i].setAttribute("cy", y); beerBubEls[i].setAttribute("r", b.r); });
+  foamCircles.forEach((c, i) => c.setAttribute("cy", S.foamY + Math.sin(t * 4 + foamBumps[i].ph) * 14));
+  foamRect.setAttribute("y", S.foamY + 20);
+  s6Bubs.forEach(b => { const y = ((b.y - t * b.sp) % 1260 + 1260) % 1260 - 90;
+    b.el.style.transform = `translate(${b.x + Math.sin(t * 1.3 + b.ph) * 16}px, ${y}px)`; });
+}
+
+/* ---------- timeline ---------- */
+gsap.ticker.lagSmoothing(0);
+const tl = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } });
+const show = (sel, at) => tl.set(sel, { visibility: "visible" }, at);
+const hide = (sel, at) => tl.set(sel, { visibility: "hidden" }, at);
+
+// S1 — same beer, fourteen prices
+tl.to(words("#s1 .title div:nth-child(1)"), { y: 0, duration: .8, stagger: .09 }, .2);
+chips.forEach((c, i) => {
+  tl.fromTo(c.el, { scale: 0, rotation: (i % 2 ? 1 : -1) * 26, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: .7, ease: "back.out(1.9)" }, .6 + i * .075);
+});
+tl.to(words("#s1 .title div:nth-child(2)"), { y: 0, duration: .8, stagger: .09 }, 1.4);
+tl.fromTo("#s1 .sub", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .7 }, 2.05);
+const lo = chips.find(c => c.price === 36), hi = chips.find(c => c.price === 56);
+[lo, hi].forEach((c, k) => {
+  tl.to(c.el, { scale: 1.16, duration: .45, ease: "back.out(2.4)" }, 2.5 + k * .22);
+  tl.to($(".ring", c.el), { opacity: 1, duration: .25 }, 2.5 + k * .22);
+});
+// collapse into a single point
+tl.to("#s1 .title, #s1 .sub", { scale: .82, opacity: 0, duration: .4, ease: "power2.in", transformOrigin: "50% 60%" }, 3.5);
+chips.forEach((c, i) => {
+  tl.to(c.el, { x: 960 - c.x, y: 540 - c.y, scale: .08, rotation: (i % 2 ? -1 : 1) * 40, duration: .56, ease: "power3.in" }, 3.42 + i * .014);
+  tl.to(c.el, { opacity: 0, duration: .1 }, 3.88 + i * .014);
+});
+tl.to("#dot", { scale: 1, duration: .35, ease: "back.out(3.2)" }, 4.02);
+tl.fromTo("#cream", { clipPath: "circle(0px at 960px 540px)" }, { clipPath: "circle(1180px at 960px 540px)", duration: .95, ease: "expo.inOut" }, 4.22);
+hide("#s1", 5.2);
+
+// S2 — one search
+tl.set("#dot", { opacity: 0 }, 4.4);
+tl.fromTo("#pill", { opacity: 0 }, { opacity: 1, duration: .01 }, 4.4);
+tl.to("#pill", { width: 1100, height: 124, top: 650, backgroundColor: "#ffffff", borderWidth: 2, duration: .85, ease: "expo.inOut" }, 4.4);
+tl.to("#pill .in", { opacity: 1, duration: .35 }, 5.0);
+tl.to(words("#s2 .title div:nth-child(1)"), { y: 0, duration: .85, stagger: .09 }, 4.85);
+tl.to(words("#s2 .title div:nth-child(2)"), { y: 0, duration: .85, stagger: .08 }, 5.12);
+[0, .11, .2, .33, .42, .5, .62, .7, .8, .98, 1.12, 1.22].forEach((dt, i) => tl.set(S, { typed: i + 1 }, 5.75 + dt));
+tl.to("#btn", { scale: .9, duration: .1, ease: "power2.out" }, 7.2).to("#btn", { scale: 1, duration: .45, ease: "back.out(3)" }, 7.3);
+tl.to("#pill", { scale: 1.025, duration: .12, ease: "power2.out" }, 7.24).to("#pill", { scale: 1, duration: .3, ease: "power2.out" }, 7.36);
+tl.to(words("#s2 .title"), { y: "-145%", duration: .38, ease: "power3.in", stagger: .025 }, 7.4);
+tl.to("#pill", { top: 98, scale: .56, duration: .85, ease: "expo.inOut" }, 7.6);
+
+// S3 — every shop, sorted
+show("#s3", 7.8);
+tl.fromTo("#beer .art", { y: 70, opacity: 0, scale: .92 }, { y: 0, opacity: 1, scale: 1, duration: .8 }, 7.95);
+tl.fromTo("#beer .art svg g", { rotation: -30, y: 90, svgOrigin: "60 168" }, { rotation: 0, y: 0, duration: 1.1, ease: "back.out(1.5)" }, 8.0);
+tl.to(words("#beer h2"), { y: 0, duration: .75, stagger: .08 }, 8.12);
+tl.fromTo("#beer .brew", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .6 }, 8.34);
+tl.fromTo("#beer .tags span", { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, duration: .5, ease: "back.out(2)", stagger: .07 }, 8.45);
+tl.fromTo("#table", { y: 110, opacity: 0 }, { y: 0, opacity: 1, duration: .85 }, 8.0);
+tl.set("#sorted", { opacity: 0 }, 0);
+rows.forEach((r, i) => {
+  gsap.set(r.el, { y: i * ROWH });
+  tl.fromTo(r.el, { x: 90, opacity: 0 }, { x: 0, opacity: 1, duration: .6, ease: "power3.out" }, 8.3 + i * .06);
+  tl.to($(".fill", r.el), { scaleX: .12 + .88 * (r.price - PMIN) / (PMAX - PMIN), duration: .9, ease: "power3.out" }, 8.6 + i * .06);
+  tl.to(r.el, { y: r.rank * ROWH, duration: .95, ease: "power4.inOut" }, 9.95 + r.rank * .035);
+  if (r !== best) tl.to(r.el, { opacity: .42, duration: .5, ease: "power2.out" }, 11.1);
+});
+tl.to("#sorted", { opacity: 1, duration: .4 }, 10.5);
+tl.to($(".hl", best.el), { opacity: 1, duration: .4 }, 11.05);
+tl.to($(".fill", best.el), { backgroundColor: "#e8604c", duration: .4 }, 11.05);
+tl.to($("i", best.el), { scale: 1, duration: .5, ease: "back.out(2.6)" }, 11.12);
+tl.to($(".p", best.el), { scale: 1.16, color: "#b9412f", duration: .5, ease: "back.out(2.2)" }, 11.12);
+tl.to("#gap .rule", { scaleX: 1, duration: .7, ease: "expo.inOut" }, 11.5);
+tl.fromTo("#gap .num", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .6 }, 11.75);
+tl.to(S, { gap: 20, duration: .95, ease: "power2.out" }, 11.75);
+tl.fromTo("#gap .lbl", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .5 }, 12.05);
+tl.fromTo("#s3", { scale: 1 }, { scale: 1.022, duration: 6, ease: "none" }, 7.9);
+
+// wipe S3 -> S4
+tl.fromTo("#wipeA", { x: -3100 }, { x: -340, duration: .52, ease: "power3.in" }, 13.38);
+tl.fromTo("#wipeB", { x: -3100 }, { x: -340, duration: .52, ease: "power3.in" }, 13.5);
+hide("#s3", 14.02); tl.set("#pill", { opacity: 0 }, 14.02); show("#s4", 14.02);
+tl.to("#wipeA", { x: 2400, duration: .01 }, 14.03);
+tl.to("#wipeB", { x: 2400, duration: .62, ease: "power3.out" }, 14.06);
+
+// S4 — price history and the alarm
+tl.fromTo("#s4 .eyebrow", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: .6 }, 14.3);
+tl.to(words("#s4 .title"), { y: 0, duration: .85 }, 14.36);
+tl.fromTo("#grid .gl", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: .6, stagger: .05 }, 14.4);
+tl.fromTo("#grid .mo", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .5, stagger: .035 }, 14.55);
+tl.fromTo("#tip", { opacity: 0 }, { opacity: 1, duration: .3 }, 14.85);
+tl.fromTo("#head", { scale: 0 }, { scale: 1, duration: .45, ease: "back.out(3)" }, 14.85);
+tl.fromTo("#tip .b", { scale: 0, transformOrigin: "50% 100%" }, { scale: 1, duration: .45, ease: "back.out(2)" }, 14.95);
+tl.to(S, { draw: P_LOW, duration: 2.15, ease: "power2.inOut" }, 15.0);
+const [lx, ly] = at(LEN * P_LOW);
+gsap.set(".ping", { x: lx, y: ly });
+tl.fromTo("#ping1", { scale: 1, opacity: .9 }, { scale: 5.2, opacity: 0, duration: .9, ease: "power2.out", immediateRender: false }, 17.12);
+tl.fromTo("#ping2", { scale: 1, opacity: .9 }, { scale: 5.2, opacity: 0, duration: .9, ease: "power2.out", immediateRender: false }, 17.34);
+tl.to("#tip .b", { backgroundColor: "#e8604c", scale: 1.18, duration: .4, ease: "back.out(2.5)" }, 17.12);
+tl.fromTo("#toast", { y: -300, rotation: -3 }, { y: 0, rotation: 0, duration: .8, ease: "back.out(1.35)" }, 17.3);
+tl.fromTo("#toast .pct", { scale: 0 }, { scale: 1, duration: .45, ease: "back.out(2.6)" }, 17.85);
+tl.to("#bell", { keyframes: { rotation: [0, 24, -20, 15, -10, 5, 0] }, duration: 1.15, ease: "power1.inOut" }, 17.55);
+tl.to("#tip .b", { backgroundColor: "#18181b", scale: 1, duration: .4, ease: "power2.out" }, 18.4);
+tl.to(S, { draw: 1, duration: 1.05, ease: "power2.inOut" }, 18.4);
+tl.to("#toast", { y: -300, duration: .5, ease: "power3.in" }, 20.05);
+
+// S4 -> S5: coral floods out of the line's last point
+tl.fromTo("#coral", { clipPath: "circle(0px at 1770px 736px)" }, { clipPath: "circle(2150px at 1770px 736px)", duration: .95, ease: "expo.inOut" }, 20.2);
+hide("#s4", 21.2); hide("#cream", 21.2);
+
+// S5 — numbers
+show("#s5", 20.4);
+tl.fromTo("#s5 .eyebrow", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: .6 }, 20.85);
+reels.forEach((r, i) => {
+  const t0 = 20.8 + i * .2;
+  tl.fromTo(r.n, { y: 120, opacity: 0 }, { y: 0, opacity: 1, duration: .8 }, t0);
+  r.cols.forEach((c, k) => tl.to(c.reel, { yPercent: c.to, duration: 1.5 + k * .09, ease: "power4.out" }, t0 + .02));
+  tl.fromTo(r.lbl, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: .6 }, t0 + .5);
+});
+tl.fromTo("#daily", { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: .55, ease: "back.out(2)" }, 22.9);
+tl.fromTo("#daily i", { scale: 1 }, { scale: 1.7, duration: .4, ease: "sine.inOut", repeat: 5, yoyo: true }, 23.1);
+
+// pour: beer, then foam, then the lockup
+tl.fromTo(S, { beerY: 1300 }, { beerY: -260, duration: 1.1, ease: "power2.inOut" }, 24.95);
+tl.fromTo(S, { foamY: 1400 }, { foamY: -260, duration: 1.0, ease: "power2.inOut", immediateRender: false }, 25.4);
+show("#s6", 26.4); hide("#s5", 26.4); hide("#coral", 26.4); hide("#pour", 26.44);
+
+// S6 — lockup (the logo starts under the last of the foam, so there is no empty beat)
+tl.fromTo("#logo", { scale: .45, rotation: -7, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 1.0, ease: "back.out(1.7)" }, 26.4);
+tl.to(words("#s6 .tag"), { y: 0, duration: .8, stagger: .07 }, 26.95);
+tl.fromTo("#url", { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .7, ease: "back.out(2)" }, 27.4);
+tl.to("#logo", { scale: 1.03, duration: 2.1, ease: "sine.inOut" }, 27.4);
+// iris out to ink so the loop restarts cleanly
+tl.fromTo("#world", { clipPath: "circle(1200px at 960px 540px)" }, { clipPath: "circle(0px at 960px 540px)", duration: .5, ease: "power3.in" }, 29.46);
+tl.set({}, {}, DURATION);
+
+window.DURATION = DURATION;
+window.seek = (t) => { tl.time(Math.min(t, DURATION - 1e-4), false); sync(t); };
+
+const q = new URLSearchParams(location.search);
+const ready = document.fonts.ready.then(() => $("#logo").decode()).then(() => {
+  seek(+q.get("t") || 0);
+  if (q.has("play")) {
+    const fit = () => { $("#stage").style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }; fit(); onresize = fit;
+    const t0 = performance.now() - (+q.get("t") || 0) * 1000;
+    (function loop() { seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+  }
+  window.READY = true;
+});
+</script>
+</body>
+</html>
