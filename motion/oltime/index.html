@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Øltime — motion</title>
+<!--
+  30 s motion graphic for Øltime, 1920x1080, in the app's Coaster style.
+  Every frame is a pure function of time: window.seek(seconds) renders it.
+  Open with ?play to watch in a browser, ?t=12.5 to inspect one frame.
+  Beers and scores are real tastings from the app's database; the crew initials are made up.
+-->
+<style>
+  @font-face { font-family: "Bricolage"; font-weight: 400; src: url("assets/bricolage-grotesque-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Bricolage"; font-weight: 600; src: url("assets/bricolage-grotesque-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Bricolage"; font-weight: 700; src: url("assets/bricolage-grotesque-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Bricolage"; font-weight: 800; src: url("assets/bricolage-grotesque-latin-800-normal.woff2") format("woff2"); }
+  :root {
+    --lager: #ffd23f; --stout: #2b1607; --foam: #fff8e7; --hop: #2fa35b; --raspberry: #ff4f7b;
+    --sky: #4fb3e8; --malt: #e9dfc8; --beer: #fbb829; --kraft: #d9a85e; --kraft-fold: #c38f45;
+    --bw: 7px; /* sticker outline */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--lager); overflow: hidden; }
+  body { font-family: "Bricolage", "Noto Color Emoji", sans-serif; color: var(--stout); -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--lager); transform-origin: 0 0; }
+  .layer { position: absolute; inset: 0; }
+  .hidden { visibility: hidden; }
+  .c { position: absolute; left: 0; top: 0; }
+  .emo { font-family: "Noto Color Emoji", sans-serif; font-weight: 400; }
+
+  /* the Coaster sticker: stout outline and a hard offset shadow */
+  .st { border: var(--bw) solid var(--stout); box-shadow: var(--off, 11px) var(--off, 11px) 0 var(--stout); }
+  .st-sm { --off: 6px; }
+  .st-lg { --off: 15px; }
+  /* sticker lettering: foam glyphs with a fat stout outline and a hard shadow */
+  .lt { color: var(--foam); font-weight: 800; letter-spacing: -.025em; line-height: 1; white-space: nowrap;
+        -webkit-text-stroke: 20px var(--stout); paint-order: stroke fill; filter: drop-shadow(9px 9px 0 var(--stout)); }
+  .wd { display: inline-block; }
+
+  /* backgrounds */
+  #bgSky { background: var(--sky); clip-path: circle(0px at 1125px 640px); }
+  #bgFoam { background: var(--foam); border-left: 10px solid var(--stout); transform: translateX(2100px); width: 2300px; }
+  #bgLager { background: var(--lager); clip-path: circle(0px at 430px 560px); }
+  #bgCard { background: var(--foam); border: 10px solid var(--stout); border-radius: 80px 80px 0 0; top: 0; height: 1300px; left: -10px; right: -10px; transform: translateY(1200px); }
+  #bgKraft { transform: translateY(1150px); height: 1500px; }
+  #bgKraft svg { width: 1920px; height: 1500px; display: block; }
+  #bgLager2 { background: var(--lager); clip-path: circle(0px at 960px 540px); }
+  #dots { background-image: radial-gradient(circle, rgba(43,22,7,.075) 0 4px, transparent 4.6px); background-size: 46px 46px; }
+
+  /* crew */
+  .av { border-radius: 50%; display: grid; place-items: center; font-weight: 800; letter-spacing: -.02em; }
+  .tick { position: absolute; right: -10px; bottom: -6px; width: 48px; height: 48px; border-radius: 50%; background: var(--hop);
+          border: 5px solid var(--stout); color: var(--foam); font-size: 26px; font-weight: 800; display: grid; place-items: center; }
+
+  /* S1 */
+  #h1 { left: 960px; top: 230px; font-size: 176px; }
+  #hopRing { width: 300px; height: 300px; border-radius: 50%; border: 14px solid var(--raspberry);
+             box-shadow: 0 0 0 6px var(--stout), inset 0 0 0 6px var(--stout); }
+  .sticker { font-weight: 800; white-space: nowrap; border-radius: 22px; padding: 10px 26px 14px; }
+  #yourTurn { left: 1290px; top: 455px; font-size: 52px; background: var(--raspberry); color: var(--foam); }
+
+  /* S2 */
+  #h2 { left: 150px; top: 336px; font-size: 176px; position: absolute; }
+  #hostLine { left: 160px; top: 540px; display: flex; align-items: center; gap: 26px; font-size: 52px; font-weight: 700; position: absolute; }
+  #pint { position: absolute; left: 1110px; top: 150px; width: 389px; height: 864px; overflow: visible; }
+
+  /* coasters */
+  .coaster { --size: 600px; }
+  .coaster svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .coaster svg text { font-family: "Bricolage"; }
+  .cc { position: absolute; inset: 20%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; font-weight: 800; line-height: .98; letter-spacing: -.03em; color: var(--stout);
+        -webkit-text-stroke: .26em var(--foam); paint-order: stroke fill; }
+  .cc > * { position: absolute; }
+  .gs { display: flex; flex-direction: column; align-items: center; gap: .15em; -webkit-text-stroke: 0; }
+  .gs .badge { width: 3.2em; height: 3.2em; font-size: 1em; }
+  .gs .badge span { font-size: 1.42em; }
+  .gs i { font-style: normal; font-size: .52em; font-weight: 800; background: var(--foam); border: 5px solid var(--stout); border-radius: 14px; padding: 2px 14px 5px; white-space: nowrap; }
+
+  /* S3 */
+  #h3 { left: 870px; top: 120px; font-size: 96px; font-weight: 800; letter-spacing: -.035em; position: absolute; white-space: nowrap; }
+  .ss { width: 280px; height: 200px; border-radius: 34px; background: var(--foam); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ss .emo { font-size: 58px; line-height: 1; }
+  .ss b { font-size: 78px; font-weight: 800; line-height: .95; letter-spacing: -.03em; }
+  .ss i { font-style: normal; font-size: 27px; font-weight: 700; }
+  .ss .ripple { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 8px solid var(--stout); opacity: 0; }
+  #stamp { left: 1408px; top: 508px; font-size: 40px; font-weight: 800; letter-spacing: .08em; color: var(--hop); background: rgba(255,248,231,.9);
+           border: 6px solid var(--hop); outline: 4px solid var(--hop); outline-offset: 5px; border-radius: 12px; padding: 2px 16px 4px; white-space: nowrap; }
+  #ratedLbl { position: absolute; left: 872px; top: 770px; font-size: 34px; font-weight: 800; }
+  #allIn { left: 1530px; top: 895px; font-size: 44px; background: var(--hop); color: var(--foam); }
+
+  /* S4 */
+  #h4 { left: 960px; top: 140px; font-size: 140px; }
+  .badge { border-radius: 50%; border: var(--bw) solid var(--stout); display: grid; place-items: center; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .vote { width: 190px; height: 190px; }
+  .vote .badge { width: 190px; height: 190px; font-size: 104px; position: absolute; inset: 0; box-shadow: 11px 11px 0 var(--stout); }
+  .vote .av { position: absolute; left: -26px; bottom: -18px; width: 86px; height: 86px; font-size: 32px; }
+  #unanimous { left: 500px; top: 830px; font-size: 54px; background: var(--raspberry); color: var(--foam); }
+
+  /* S5 */
+  #pills { left: 960px; top: 150px; width: 1110px; height: 112px; border-radius: 60px; background: var(--malt); }
+  #pillOn { position: absolute; left: 9px; top: 9px; width: 347px; height: 80px; border-radius: 44px; background: var(--raspberry); border: 5px solid var(--stout); }
+  .opt { position: absolute; top: 0; height: 98px; width: 347px; display: flex; align-items: center; justify-content: center; gap: 14px;
+         font-size: 38px; font-weight: 800; white-space: nowrap; }
+  .opt .emo { font-size: 36px; }
+  .note { left: 960px; top: 262px; font-size: 36px; font-weight: 700; white-space: nowrap; opacity: 0; }
+  .card { width: 1440px; height: 560px; border-radius: 52px; background: var(--lager); }
+  .card .art { position: absolute; left: 310px; top: 280px; }
+  .card .txt { position: absolute; left: 580px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
+  .card h3 { font-size: 88px; font-weight: 800; line-height: .96; letter-spacing: -.04em; }
+  .card .brew { font-size: 40px; font-weight: 600; margin-top: 16px; }
+  .card .chips { display: flex; gap: 14px; margin-top: 28px; align-items: center; }
+  .chip { font-size: 30px; font-weight: 800; background: var(--foam); border: 5px solid var(--stout); border-radius: 40px; padding: 4px 20px 7px; white-space: nowrap; }
+  .card .txt { left: 540px; width: 530px; }
+  .card h3 { font-size: 84px; }
+  .card .big { position: absolute; right: 60px; top: 0; bottom: 0; width: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+  .card .big .badge { width: 250px; height: 250px; font-size: 120px; }
+  .card .big i { font-style: normal; font-size: 38px; font-weight: 800; white-space: nowrap; }
+  .mini { width: 92px; height: 92px; font-size: 46px; --bw: 6px; }
+
+  /* S6 */
+  #h6 { left: 960px; top: 150px; font-size: 140px; }
+  #bag { position: absolute; left: 300px; top: 300px; width: 520px; height: 629px; }
+  #bag > * { position: absolute; }
+  #bagSvg { left: 0; top: 0; width: 520px; height: 629px; overflow: visible; transform-origin: 50% 100%; }
+  #bagQ { left: 260px; top: 340px; font-size: 250px; font-weight: 800; line-height: 1; color: var(--raspberry);
+          -webkit-text-stroke: 20px var(--stout); paint-order: stroke fill; }
+  #bagLbl { left: 260px; top: 500px; font-size: 34px; font-weight: 800; letter-spacing: .04em; background: var(--foam);
+            border: 5px solid var(--stout); border-radius: 10px; padding: 0 18px 3px; white-space: nowrap; }
+  #fromTag { left: 470px; top: 150px; font-size: 32px; background: var(--sky); padding: 4px 16px 7px; border-radius: 14px; }
+  #tearIt { left: 230px; top: 330px; font-size: 40px; background: var(--foam); }
+  #nailed { left: 840px; top: 300px; font-size: 50px; background: var(--hop); color: var(--foam); }
+  #timer { position: absolute; left: 1080px; top: 330px; width: 415px; height: 558px; }
+  #timerShake { position: absolute; inset: 0; transform-origin: 50% 100%; }
+  #timer svg { width: 100%; height: 100%; overflow: visible; }
+  .ans { width: 120px; height: 120px; border-radius: 30px; background: var(--foam); display: grid; place-items: center; font-size: 66px; font-weight: 800; }
+  #hurry { left: 1300px; top: 330px; font-size: 44px; background: var(--raspberry); color: var(--foam); }
+  .lbl { font-size: 38px; background: var(--foam); }
+
+  /* S7 */
+  #word { position: absolute; left: 1010px; top: 330px; font-size: 250px; font-weight: 800; letter-spacing: -.045em; line-height: 1; white-space: nowrap; }
+  #word span { display: inline-block; }
+  #tag { position: absolute; left: 1020px; top: 640px; font-size: 56px; font-weight: 700; letter-spacing: -.02em; line-height: 1.12; }
+  #tag .wd { overflow: hidden; vertical-align: top; }
+  #skal { left: 900px; top: 820px; font-size: 64px; background: var(--raspberry); color: var(--foam); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="bgs">
+    <div class="layer" id="bgSky"></div>
+    <div class="layer" id="bgFoam"></div>
+    <div class="layer" id="bgLager"></div>
+    <div class="layer" id="bgCard"></div>
+    <div class="layer" id="bgKraft"></div>
+    <div class="layer" id="bgLager2"></div>
+  </div>
+  <div class="layer" id="dots"></div>
+
+  <!-- S1: who pours next? -->
+  <div class="layer" id="s1">
+    <div class="c lt" id="h1"><span class="wd">Who</span> <span class="wd">pours</span> <span class="wd">next?</span></div>
+    <div id="crew"></div>
+    <div class="c" id="hopRing"></div>
+    <div class="c sticker st" id="yourTurn">Your turn</div>
+  </div>
+
+  <!-- S2: one beer -->
+  <div class="layer hidden" id="s2">
+    <div class="lt" id="h2"><span class="wd">One</span> <span class="wd">beer.</span></div>
+    <div id="hostLine"><div class="av st" id="hostAv" style="width:104px;height:104px;font-size:40px;background:var(--sky)">SL</div><span>Brought by the host.</span></div>
+    <svg id="pint" viewBox="-6 -30 72 160"></svg>
+  </div>
+
+  <!-- S3: rate it -->
+  <div class="layer hidden" id="s3">
+    <div id="h3"><span class="wd">Your</span> <span class="wd">turn</span> <span class="wd">to</span> <span class="wd">rate</span></div>
+    <div id="grid"></div>
+    <div class="c" id="stamp">SAVED ✓</div>
+    <div id="ratedLbl">Who's rated</div>
+    <div id="rated"></div>
+    <div class="c sticker st" id="allIn">Everyone is in!</div>
+  </div>
+
+  <!-- S4: the verdicts -->
+  <div class="layer hidden" id="s4">
+    <div class="c lt" id="h4"><span class="wd">The</span> <span class="wd">verdicts</span></div>
+    <div id="votes"></div>
+    <div class="c sticker st" id="unanimous">Unanimous</div>
+  </div>
+
+  <!-- S5: the boards -->
+  <div class="layer hidden" id="s5">
+    <div class="c st" id="pills"><div id="pillOn"></div></div>
+    <div id="notes"></div>
+    <div id="cards"></div>
+  </div>
+
+  <!-- the tasting's coaster, carried from S2 to S5 -->
+  <div class="layer" id="coasterLayer"></div>
+
+  <!-- S6: games -->
+  <div class="layer hidden" id="s6">
+    <div class="c lt" id="h6"><span class="wd">Games</span> <span class="wd">on</span> <span class="wd">the</span> <span class="wd">side.</span></div>
+    <div id="bagDrop" class="layer"><div id="bagRock" class="layer" style="transform-origin:560px 929px">
+      <div id="bag">
+        <div id="bagContents"></div>
+        <svg id="bagSvg" viewBox="0 0 124 150"></svg>
+        <div class="c" id="bagQ">?</div>
+        <div class="c" id="bagLbl">ROUND 1</div>
+        <div class="c sticker st st-sm" id="fromTag">from TB</div>
+      </div>
+    </div></div>
+    <div class="c sticker st" id="tearIt">Tear it open!</div>
+    <div class="c sticker st" id="nailed">Nailed it</div>
+    <div id="timer"><div id="timerShake"><svg viewBox="-6 -20 122 164"></svg></div></div>
+    <div id="answers"></div>
+    <div class="c sticker st" id="hurry">Hurry!</div>
+    <div class="c sticker st st-sm lbl" id="lblGuess">Guessing game</div>
+    <div class="c sticker st st-sm lbl" id="lblQuiz">Beer quiz</div>
+  </div>
+
+  <!-- S7: lockup -->
+  <div class="layer hidden" id="s7">
+    <div id="logoWrap"></div>
+    <div id="word"></div>
+    <div id="tag"><span class="wd"><span class="wi">Tastings and beer games</span></span><br><span class="wd"><span class="wi">for the crew.</span></span></div>
+    <div class="c sticker st" id="skal">Skål</div>
+  </div>
+</div>
+
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+"use strict";
+const DURATION = 30;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const at = (e, x, y) => { e.style.left = x + "px"; e.style.top = y + "px"; return e; };
+const C = { lager: "#ffd23f", stout: "#2b1607", foam: "#fff8e7", hop: "#2fa35b", raspberry: "#ff4f7b", sky: "#4fb3e8",
+  malt: "#e9dfc8", beer: "#fbb829", glass: "#fffdf5", kraft: "#d9a85e", kraftFold: "#c38f45" };
+const NB = " ";
+
+/* ---------- data: real tastings from the app's database ---------- */
+const FLAVOR = { 1: ["Drain pour", "🚽"], 2: ["Meh", "😐"], 4: ["Solid", "👍"], 5: ["Tasty", "😋"], 6: ["Great", "🤩"], 8: ["Legendary", "🏆"] };
+const SCORES = [1, 2, 4, 5, 6, 8];
+const CREW = [["JR", "raspberry"], ["MK", "hop"], ["SL", "sky"], ["TB", "foam"]]; // made-up initials
+const HOST = 2; // SL pours tonight
+const RATERS = [0, 1, 3];
+const tone = (s) => (s >= 5.5 ? ["hop", "foam"] : s >= 3.5 ? ["sky", "stout"] : ["raspberry", "foam"]);
+
+/* ---------- builders ---------- */
+const RING = 2 * Math.PI * 80;
+// as the app's Coaster: "brewery ★ style ★ ABV ★", repeated and sized to run once round the ring
+function ringText(parts) {
+  const ring = parts.join(NB + "★" + NB) + NB + "★" + NB;
+  const repeats = Math.max(1, Math.floor(RING / (ring.length * 10.5 * 0.53)));
+  return { text: ring.repeat(repeats), fs: Math.min(16, Math.max(9, RING / (ring.length * repeats * 0.53))) };
+}
+const coasters = [];
+let uid = 0;
+function coaster({ parts, ring, fill, ink, center = "", size, spin = 9, offset = 0, fontScale = .115 }) {
+  const id = "ring" + uid++;
+  const r = ring || ringText(parts);
+  const e = el("div", "coaster c");
+  e.style.width = e.style.height = size + "px";
+  e.style.fontSize = size * fontScale + "px";
+  e.innerHTML = `<svg viewBox="0 0 200 200">
+    <circle cx="104.6" cy="104.6" r="97" fill="${C.stout}"/>
+    <circle cx="100" cy="100" r="97" fill="${C.foam}" stroke="${C.stout}" stroke-width="2.6"/>
+    <g class="ringg"><defs><path id="${id}" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0"/></defs>
+      <text fill="${C.stout}" font-size="${r.fs}" font-weight="800"><textPath href="#${id}" textLength="${RING}" lengthAdjust="spacing">${r.text}</textPath></text></g>
+    <circle cx="100" cy="100" r="68" fill="${C[fill]}" stroke="${C.stout}" stroke-width="2.6"/>
+    <circle cx="100" cy="100" r="60.5" fill="none" stroke="${C[ink]}" stroke-width="1.4" stroke-dasharray="4 3.3" opacity=".45"/>
+  </svg><div class="cc">${center}</div>`;
+  coasters.push({ g: $(".ringg", e), spin, offset });
+  return e;
+}
+const avatar = (initials, t, size, font) => { const a = el("div", "av st c", initials); a.style.cssText += `;width:${size}px;height:${size}px;font-size:${font}px;background:var(--${t});color:var(--${t === "hop" || t === "raspberry" ? "foam" : "stout"})`; return a; };
+const badge = (value, t, ink) => `<div class="badge" style="background:var(--${t});color:var(--${ink})"><span>${value}</span></div>`;
+
+/* ---------- timeline helpers (the app's slap, pop and wobble, at video scale) ---------- */
+gsap.ticker.lagSmoothing(0);
+const tl = gsap.timeline({ paused: true });
+const show = (s, t) => tl.set(s, { visibility: "visible" }, t);
+const hide = (s, t) => tl.set(s, { visibility: "hidden" }, t);
+function slap(target, t, tilt = 0, d = .44) {
+  gsap.set(target, { opacity: 0, scale: 2.6, rotation: tilt - 22 });
+  tl.to(target, { keyframes: [
+    { opacity: 1, scale: .88, rotation: tilt + 2, duration: d * .62, ease: "power2.out" },
+    { scale: 1, rotation: tilt, duration: d * .38, ease: "power1.inOut" }] }, t);
+}
+function pop(target, t, tilt = 0, d = .5) {
+  gsap.set(target, { opacity: 0, scale: .2, rotation: tilt });
+  tl.to(target, { opacity: 1, scale: 1, duration: d, ease: "back.out(2.2)" }, t);
+}
+function popOut(target, t, d = .28) { tl.to(target, { scale: 0, opacity: 0, duration: d, ease: "back.in(2)" }, t); }
+function wobble(target, t, base = 0) {
+  tl.to(target, { keyframes: [
+    { rotation: base - 8, scale: 1.05, duration: .12, ease: "power1.out" },
+    { rotation: base + 5, scale: 1, duration: .14, ease: "sine.inOut" },
+    { rotation: base - 2, duration: .12, ease: "sine.inOut" },
+    { rotation: base, duration: .1, ease: "sine.out" }] }, t);
+}
+
+/* ================= S1: who pours next? ================= */
+const crewX = (i) => 960 + (i - 1.5) * 330;
+const crewAv = CREW.map(([ini, t], i) => { const a = at(avatar(ini, t, 240, 96), crewX(i), 640); $("#crew").appendChild(a); return a; });
+gsap.set(".c", { xPercent: -50, yPercent: -50 });
+
+$$("#h1 .wd").forEach((w, i) => slap(w, .2 + i * .17, [-3, 2, -2][i]));
+crewAv.forEach((a, i) => pop(a, .78 + i * .09, [-5, 4, -3, 6][i]));
+at($("#hopRing"), crewX(0), 640);
+pop("#hopRing", 1.2);
+// the highlight hops along the crew, slowing down until it lands on the next host
+const hops = [.11, .11, .12, .13, .15, .17, .2, .24, .29, .37];
+let ht = 1.32, pos = 0;
+hops.forEach((d) => {
+  pos = (pos + 1) % 4; ht += d;
+  tl.set("#hopRing", { left: crewX(pos) }, ht);
+  tl.fromTo(crewAv[pos], { scale: 1.09 }, { scale: 1, duration: .16, ease: "power2.out", immediateRender: false }, ht);
+});
+const LAND = ht; // ≈3.21, pos === HOST
+tl.fromTo("#hopRing", { scale: 1.28 }, { scale: 1, duration: .45, ease: "back.out(3)", immediateRender: false }, LAND);
+wobble(crewAv[HOST], LAND + .02, -3);
+crewAv.forEach((a, i) => { if (i !== HOST) tl.to(a, { opacity: .5, scale: .88, duration: .3 }, LAND + .12); });
+slap("#yourTurn", LAND + .16, 8);
+tl.to("#yourTurn", { keyframes: [{ rotation: -1, scale: 1.06, duration: .1 }, { rotation: 13, duration: .12 }, { rotation: 8, scale: 1, duration: .12 }] }, LAND + .75);
+// out: everything leaves but the host, whose sticker opens into the next scene
+tl.to("#h1 .wd", { y: -330, rotation: -10, duration: .4, ease: "power3.in", stagger: .04 }, 3.88);
+crewAv.forEach((a, i) => { if (i !== HOST) tl.to(a, { y: 520, rotation: i < HOST ? -30 : 30, duration: .45, ease: "power3.in" }, 3.9 + i * .03); });
+popOut("#yourTurn", 3.9); popOut("#hopRing", 3.95);
+tl.to(crewAv[HOST], { scale: 1.12, duration: .7, ease: "expo.inOut" }, 4.0);
+tl.to(crewAv[HOST], { color: "rgba(43,22,7,0)", duration: .2 }, 4.05);
+tl.to(crewAv[HOST], { opacity: 0, duration: .18 }, 4.16);
+// starts at the host sticker's size, so it's hidden under it until the scene opens (no build-time render)
+tl.fromTo("#bgSky", { clipPath: "circle(110px at 1125px 640px)" }, { clipPath: "circle(2300px at 1125px 640px)", duration: .75, ease: "expo.inOut", immediateRender: false }, 4.0);
+hide("#s1", 4.75);
+
+/* ================= S2: one beer, poured ================= */
+const PINT = "M5,12 L55,12 L50,119 Q49.6,124 45,124 L15,124 Q10.4,124 10,119 Z";
+const DOME = "M8,15 C3,6 13,2 18,5 C22,-1 35,-1 39,4 C45,0 57,5 52,15 Z";
+$("#pint").innerHTML = `
+  <defs><clipPath id="pintClip"><path d="${PINT}"/></clipPath></defs>
+  <g id="pintBody">
+    <path d="${PINT}" transform="translate(2.6 2.6)" fill="${C.stout}"/>
+    <path d="${PINT}" fill="${C.glass}"/>
+    <g clip-path="url(#pintClip)">
+      <rect id="beerRect" x="-2" width="64" height="140" fill="${C.beer}"/>
+      <g id="pintBubbles" fill="${C.foam}" opacity=".75">${"<circle/>".repeat(9)}</g>
+      <path id="foamPath" fill="${C.foam}" stroke="${C.stout}" stroke-width="1.8"/>
+      <rect x="0" y="114" width="60" height="12" fill="${C.malt}" opacity=".85"/>
+      <line x1="0" y1="114" x2="60" y2="114" stroke="${C.stout}" stroke-width="1.6"/>
+    </g>
+    <path id="stream" fill="${C.beer}" stroke="${C.stout}" stroke-width="1.2"/>
+    <path d="M13,22 L16.5,104" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    <path d="${PINT}" fill="none" stroke="${C.stout}" stroke-width="2.4" stroke-linejoin="round"/>
+    <path id="dome" d="${DOME}" fill="${C.foam}" stroke="${C.stout}" stroke-width="2" stroke-linejoin="round"/>
+  </g>`;
+const pintBubbles = $$("#pintBubbles circle").map((c, i) => ({ c, x: 14 + (i * 37) % 32, sp: 14 + (i * 7) % 11, ph: i * 13.7, r: 1.4 + (i % 3) * .45 }));
+const S = { level: 0, streamIn: 0, streamOut: 0, splash: 0, drain: 0, digits: 10 };
+gsap.set("#dome", { scale: 0, svgOrigin: "30 15" });
+
+$$("#h2 .wd").forEach((w, i) => slap(w, 4.85 + i * .18, [-2, 2][i]));
+gsap.set("#hostLine", { opacity: 0, y: 30 });
+tl.to("#hostLine", { opacity: 1, y: 0, duration: .5, ease: "power3.out" }, 5.35);
+pop("#hostAv", 5.38, -6);
+tl.fromTo("#pint", { y: 900 }, { y: 0, duration: .65, ease: "back.out(1.3)" }, 4.72);
+tl.to(S, { streamIn: 1, duration: .28, ease: "power2.in" }, 5.3);
+tl.to(S, { splash: 1, duration: .3 }, 5.45);
+tl.to(S, { level: .9, duration: 1.55, ease: "power1.inOut" }, 5.42);
+tl.to(S, { streamOut: 1, duration: .3, ease: "power2.in" }, 6.78);
+tl.to(S, { splash: 0, duration: .8, ease: "power2.out" }, 6.95);
+tl.to("#dome", { scale: 1, duration: .55, ease: "back.out(2.6)" }, 7.0);
+wobble("#pint", 7.02, 0);
+// the pint becomes the tasting's coaster
+tl.to("#pint", { y: 160, scale: .55, opacity: 0, duration: .42, ease: "power3.in", transformOrigin: "50% 60%" }, 7.5);
+const main = coaster({ parts: ["Amager Bryghus", "QIPA", "16%"], fill: "hop", ink: "foam", size: 600,
+  center: `<div class="nm">Sheer<br>madness</div><div class="gs"><div class="badge" style="background:var(--hop);color:var(--foam)"><span>6.0</span></div><i>Great <span class="emo">🤩</span></i></div>` });
+$("#coasterLayer").appendChild(main);
+gsap.set(main, { xPercent: -50, yPercent: -50, left: 1310, top: 590 });
+gsap.set($(".gs", main), { scale: 0, opacity: 0 });
+slap(main, 7.66, -3, .5);
+tl.to("#h2 .wd", { x: -900, rotation: -12, duration: .45, ease: "power3.in", stagger: .05 }, 8.72);
+tl.to("#hostLine", { x: -900, duration: .45, ease: "power3.in" }, 8.8);
+show("#s2", 4.6); hide("#s2", 9.4);
+
+/* ================= S3: your turn to rate ================= */
+tl.to("#bgFoam", { x: -10, duration: .6, ease: "power3.inOut" }, 8.85);
+tl.to(main, { left: 430, top: 560, scale: .92, duration: .75, ease: "power3.inOut" }, 8.9);
+show("#s3", 9.1);
+gsap.set("#h3 .wd", { yPercent: 120, opacity: 0 });
+tl.to("#h3 .wd", { yPercent: 0, opacity: 1, duration: .55, ease: "back.out(1.6)", stagger: .06 }, 9.4);
+const stickers = SCORES.map((s, i) => {
+  const [label, emoji] = FLAVOR[s];
+  const e = el("div", "ss st c", `<div class="ripple"></div><span class="emo">${emoji}</span><b>${s}</b><i>${label}</i>`);
+  at(e, 1010 + (i % 3) * 314, 395 + Math.floor(i / 3) * 228);
+  $("#grid").appendChild(e); gsap.set(e, { xPercent: -50, yPercent: -50 });
+  slap(e, 9.6 + i * .085, 0, .4);
+  return e;
+});
+const six = stickers[4];
+tl.to(six, { x: 10, y: 10, "--off": "1px", duration: .1, ease: "power2.out" }, 10.95);
+tl.fromTo($(".ripple", six), { scale: .3, opacity: .9 }, { scale: 2.6, opacity: 0, duration: .55, ease: "power2.out", immediateRender: false }, 11.0);
+tl.to(six, { x: 0, y: 0, "--off": "6px", scale: 1.06, rotation: -3, backgroundColor: C.raspberry, color: C.foam, duration: .42, ease: "back.out(2.4)" }, 11.07);
+stickers.forEach((e, i) => { if (i !== 4) tl.to(e, { opacity: .55, duration: .3 }, 11.15); });
+slap("#stamp", 11.45, -12, .4);
+gsap.set("#ratedLbl", { opacity: 0, y: 20 });
+tl.to("#ratedLbl", { opacity: 1, y: 0, duration: .4, ease: "power3.out" }, 11.6);
+const ratedAv = RATERS.map((ci, k) => {
+  const [ini, t] = CREW[ci];
+  const a = at(avatar(ini, "malt", 116, 44), 930 + k * 150, 895);
+  a.appendChild(el("div", "tick", "✓"));
+  $("#rated").appendChild(a); gsap.set(a, { xPercent: -50, yPercent: -50 });
+  pop(a, 11.68 + k * .08);
+  gsap.set($(".tick", a), { scale: 0 });
+  const done = 12.0 + k * .48;
+  tl.to(a, { backgroundColor: C[t], color: t === "hop" || t === "raspberry" ? C.foam : C.stout, rotation: k % 2 ? 6 : -6, duration: .25 }, done);
+  wobble(a, done, k % 2 ? 6 : -6);
+  tl.to($(".tick", a), { scale: 1, duration: .4, ease: "back.out(3)" }, done + .05);
+  return a;
+});
+slap("#allIn", 13.4, -4);
+tl.to(["#h3", "#grid", "#stamp", "#ratedLbl", "#rated", "#allIn"], { y: -50, opacity: 0, duration: .32, ease: "power2.in", stagger: .03 }, 13.85);
+hide("#s3", 14.4);
+
+/* ================= S4: the verdicts ================= */
+tl.fromTo("#bgLager", { clipPath: "circle(0px at 430px 560px)" }, { clipPath: "circle(2400px at 430px 560px)", duration: .8, ease: "expo.inOut" }, 14.0);
+tl.to(main, { left: 960, top: 610, scale: 1.05, duration: .85, ease: "expo.inOut" }, 14.0);
+hide("#bgFoam", 14.85);
+show("#s4", 14.3);
+$$("#h4 .wd").forEach((w, i) => slap(w, 14.62 + i * .17, [-3, 2][i]));
+const VOTE_AT = [[470, 470], [1450, 470], [1470, 830]];
+const votes = RATERS.map((ci, k) => {
+  const [ini, t] = CREW[ci];
+  const v = at(el("div", "vote c", badge(6, "hop", "foam")), ...VOTE_AT[k]);
+  v.appendChild(avatar(ini, t, 86, 32)); $(".av", v).classList.remove("c");
+  $("#votes").appendChild(v); gsap.set(v, { xPercent: -50, yPercent: -50 });
+  slap(v, 15.05 + k * .3, [-8, 7, -5][k], .46);
+  wobble(main, 15.2 + k * .3, -3);
+  return v;
+});
+popOut($(".nm", main), 15.95, .25);
+pop($(".gs", main), 16.12, 0, .55);
+wobble(main, 16.15, -3);
+slap("#unanimous", 16.75, -7);
+tl.to("#h4 .wd", { y: -320, rotation: 8, duration: .4, ease: "power3.in", stagger: .04 }, 17.5);
+votes.forEach((v, k) => popOut(v, 17.5 + k * .05));
+popOut("#unanimous", 17.55);
+popOut($(".gs", main), 17.55, .25);
+tl.to($(".nm", main), { scale: 1, opacity: 1, duration: .35, ease: "back.out(2)" }, 17.85);
+hide("#s4", 18.1);
+
+/* ================= S5: best, worst, most divisive ================= */
+// the card's rounded top corners end off screen, so nothing behind shows
+tl.to("#bgCard", { y: -100, duration: .6, ease: "power3.out" }, 17.7);
+// lands exactly on the first card's coaster (inside the card's 7px outline)
+tl.to(main, { left: 557, top: 647, scale: 380 / 600, duration: .75, ease: "power3.inOut" }, 17.72);
+hide("#bgLager", 18.4);
+show("#s5", 17.9);
+const BOARDS = [
+  { opt: ["⭐", "Best"], note: "Our favourites so far ⭐", name: "Sheer madness", brew: "Amager Bryghus", chips: ["QIPA", "16%"],
+    parts: ["Amager Bryghus", "QIPA", "16%"], fill: "hop", ink: "foam", big: badge("6.0", "hop", "foam"), sub: `Great <span class="emo">🤩</span>`, tilt: 0 },
+  { opt: ["🚽", "Worst"], note: "Upside-down podium: worst first 🙃", name: "Svigerinden", brew: "Lille Holmgård Bryghus", chips: ["Witbier", "4.5%"],
+    parts: ["Lille Holmgård Bryghus", "Wheat Beer", "4.5%"], fill: "lager", ink: "stout", big: badge("2.7", "raspberry", "foam"), sub: `Meh <span class="emo">😐</span>`, tilt: 1.8 },
+  { opt: ["⚔️", "Most divisive"], note: "The ones we argued about ⚔️", name: "Xtra Xtra Xtra Blonde", brew: "Tommys Hjemmebryg", chips: null,
+    parts: ["Tommys Hjemmebryg", "Homebrew, Belgian Blonde", "5.6%"], fill: "lager", ink: "stout", big: badge("4", "stout", "foam"), sub: "points apart", tilt: -1.6 },
+];
+const OPT_W = 359;
+BOARDS.forEach((b, i) => {
+  const o = el("div", "opt", `<span class="emo">${b.opt[0]}</span><span>${b.opt[1]}</span>`); o.style.left = (9 + i * OPT_W) + "px";
+  if (i === 0) o.style.color = C.foam;
+  $("#pills").appendChild(o); b.optEl = o;
+  const n = at(el("div", "note c", b.note.replace(/(\p{Extended_Pictographic}️?)/u, '<span class="emo">$1</span>')), 960, 262);
+  $("#notes").appendChild(n); gsap.set(n, { xPercent: -50, yPercent: -50 }); b.noteEl = n;
+  const chips = b.chips ? b.chips.map((c) => `<span class="chip">${c}</span>`).join("")
+    : [2, 4, 6].map((s) => { const [t, ink] = tone(s); return `<div class="badge mini" style="background:var(--${t});color:var(--${ink})">${s}</div>`; }).join("");
+  const card = at(el("div", "card st st-lg c", `<div class="txt"><h3>${b.name}</h3><div class="brew">${b.brew}</div><div class="chips">${chips}</div></div>
+    <div class="big">${b.big}<i>${b.sub}</i></div>`), 960, 640);
+  // the first card wears the tasting's coaster; the others show the app's fallback monogram ("Sv", "XX")
+  const mono = b.name.split(/\s+/).length > 1 ? b.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() : b.name.slice(0, 1).toUpperCase() + b.name.slice(1, 2);
+  const center = i === 0 ? `<div class="nm">Sheer<br>madness</div>` : `<div style="font-size:2.5em;-webkit-text-stroke:0">${mono}</div>`;
+  const art = coaster({ parts: b.parts, fill: b.fill, ink: b.ink, size: 380, center });
+  art.classList.add("art"); card.prepend(art);
+  $("#cards").appendChild(card); gsap.set([card, art], { xPercent: -50, yPercent: -50 }); gsap.set(art, { rotation: -3 });
+  b.card = card; b.art = art;
+});
+// the first card's coaster is the one that flew in: swap it in once they line up
+gsap.set(BOARDS[0].art, { opacity: 0 });
+pop("#pills", 18.05, 0, .45);
+tl.fromTo(BOARDS[0].card, { y: 1100 }, { y: 0, duration: .62, ease: "back.out(1.15)" }, 17.85);
+tl.set(BOARDS[0].art, { opacity: 1 }, 18.47); tl.set(main, { opacity: 0 }, 18.47);
+tl.to(BOARDS[0].noteEl, { opacity: 1, duration: .3 }, 18.3);
+gsap.set([BOARDS[1].card, BOARDS[2].card], { x: 1900, rotation: 10 });
+[19.45, 20.62].forEach((t, k) => {
+  const from = BOARDS[k], to = BOARDS[k + 1];
+  tl.to("#pillOn", { x: (k + 1) * OPT_W, duration: .5, ease: "back.out(1.5)" }, t);
+  tl.to(from.optEl, { color: C.stout, duration: .2 }, t + .05);
+  tl.to(to.optEl, { color: C.foam, duration: .2 }, t + .15);
+  tl.to(from.noteEl, { opacity: 0, duration: .15 }, t);
+  tl.to(to.noteEl, { opacity: 1, duration: .3 }, t + .2);
+  tl.to(from.card, { x: -1900, rotation: -12, duration: .5, ease: "power3.in" }, t);
+  tl.to(to.card, { x: 0, rotation: to.tilt, duration: .62, ease: "back.out(1.3)" }, t + .22);
+  wobble($(".big .badge", to.card), t + .7, 0);
+});
+hide("#s5", 22.1);
+
+/* ================= S6: games on the side ================= */
+let zig = "M-20,44"; for (let x = -20, k = 0; x <= 1960; x += 32, k++) zig += `L${x},${k % 2 ? 0 : 44}`;
+$("#bgKraft").innerHTML = `<svg viewBox="0 0 1920 1500">
+  <path d="${zig} L1960,1500 L-20,1500 Z" fill="${C.kraft}" stroke="${C.stout}" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="-20" y="44" width="1960" height="70" fill="${C.kraftFold}" stroke="${C.stout}" stroke-width="7"/>
+  <path d="M520 140 L505 1500 M1400 140 L1415 1500" stroke="${C.stout}" stroke-width="5" opacity=".16"/></svg>`;
+// backgrounds sit under the content, so the cards leave before the kraft covers their space
+tl.to("#cards, #pills, #notes", { y: -1250, duration: .5, ease: "power3.in", stagger: .04 }, 21.3);
+tl.to("#bgKraft", { y: -128, duration: .62, ease: "power3.inOut" }, 21.45);
+hide("#bgCard", 22.1);
+show("#s6", 21.85);
+$$("#h6 .wd").forEach((w, i) => slap(w, 22.0 + i * .12, [-3, 2, -1, 3][i]));
+// the guessing game's paper bag
+const BAG_TOP = "M16 30 L24 22 L32 30 L40 22 L48 30 L56 22 L64 30 L72 22 L80 30 L88 22 L96 30 L104 22 L110 28 L111.6 46 L14.4 46 Z";
+const RIM = "M15 30 L111 30 L111.6 46 L14.4 46 Z";
+const BODY = "M14.4 46 L111.6 46 L114 140 Q114 145 109 145 L15 145 Q10 145 10 140 Z";
+const BODY_TORN = "M14.4 46 L22 53 L30 45 L38 54 L47 46 L55 55 L63 45 L72 53 L80 46 L89 55 L97 45 L105 53 L111.6 46 L114 140 Q114 145 109 145 L15 145 Q10 145 10 140 Z";
+$("#bagSvg").innerHTML = `
+  <path class="body" d="${BODY}" transform="translate(4 4)" fill="${C.stout}"/>
+  <path class="body" d="${BODY}" fill="${C.kraft}" stroke="${C.stout}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M34 50 L32 141 M90 50 L92 141" stroke="${C.stout}" stroke-width="1.5" opacity=".25"/>
+  <g id="bagTop"><path d="${BAG_TOP}" transform="translate(4 4)" fill="${C.stout}"/>
+    <path d="${BAG_TOP}" fill="${C.kraft}" stroke="${C.stout}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="${RIM}" fill="${C.kraftFold}" stroke="${C.stout}" stroke-width="2.5" stroke-linejoin="round"/></g>`;
+const inBag = coaster({ parts: ["Galotia Brewing", "Red Ale", "5.4%"], fill: "hop", ink: "foam", size: 360, offset: 60, center: "<div>Bodhrán</div>", fontScale: .12 });
+$("#bagContents").appendChild(inBag);
+gsap.set(inBag, { xPercent: -50, yPercent: -50, left: 260, top: 400, opacity: 0, rotation: -4 });
+gsap.set("#bagTop", { svgOrigin: "33 46" });
+tl.fromTo("#bagDrop", { y: -1000 }, { y: 0, duration: .7, ease: "bounce.out" }, 22.05);
+slap("#fromTag", 22.75, 9, .4);
+pop("#lblGuess", 22.5, -2); pop("#lblQuiz", 22.6, 2);
+at($("#lblGuess"), 560, 1000); at($("#lblQuiz"), 1450, 1000);
+slap("#tearIt", 23.15, -7, .4);
+// tear it open
+tl.to("#bagTop", { x: -26, y: -46, rotation: -24, opacity: 0, duration: .5, ease: "back.out(1.4)" }, 23.72);
+tl.set("#bagSvg .body", { attr: { d: BODY_TORN } }, 23.74);
+tl.to("#bagSvg", { scaleY: .74, duration: .5, ease: "back.out(1.6)" }, 23.72);
+tl.to(["#bagQ", "#bagLbl"], { scale: .4, opacity: 0, duration: .3, ease: "power2.in" }, 23.72);
+tl.to("#fromTag", { top: 350, left: 500, duration: .5, ease: "back.out(1.6)" }, 23.72);
+popOut("#tearIt", 23.7, .22);
+tl.to(inBag, { top: 155, opacity: 1, rotation: 4, duration: .6, ease: "back.out(1.7)" }, 23.76);
+slap("#nailed", 24.3, 8);
+// the quiz: a pint timer draining, and the answer stickers
+const GLASS = "M8 6 L102 6 L91 134 L19 134 Z";
+const PUFFS = [[19, 4, 9], [36, 0, 10], [55, 1, 10], [73, -1, 10], [90, 3, 9]];
+$("#timer svg").innerHTML = `<defs><clipPath id="tClip"><path d="${GLASS}"/></clipPath></defs>
+  <path d="${GLASS}" transform="translate(4 4)" fill="${C.stout}"/>
+  <path d="${GLASS}" fill="${C.glass}"/>
+  <g clip-path="url(#tClip)"><g id="tBeer"><rect x="0" y="8" width="110" height="140" fill="${C.beer}"/>
+    ${PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y + 6}" r="${r}" fill="${C.foam}" stroke="${C.stout}" stroke-width="2"/>`).join("")}
+    <rect x="0" y="6" width="110" height="7" fill="${C.foam}"/></g></g>
+  <path id="tOutline" d="${GLASS}" fill="none" stroke="${C.stout}" stroke-width="4" stroke-linejoin="round"/>
+  <text id="tNum" x="55" y="92" text-anchor="middle" font-family="Bricolage" font-weight="800" font-size="58" fill="${C.foam}" stroke="${C.stout}" stroke-width="6" paint-order="stroke fill">10</text>`;
+pop("#timer", 22.3, 3, .55);
+tl.to(S, { drain: 1, duration: 3.35, ease: "none" }, 22.5);
+const answers = ["A", "B", "C", "D"].map((L, i) => {
+  const a = at(el("div", "ans st c", L), 1625 + (i % 2) * 150, 520 + Math.floor(i / 2) * 150);
+  $("#answers").appendChild(a); gsap.set(a, { xPercent: -50, yPercent: -50 });
+  slap(a, 22.6 + i * .08, [-4, 3, 5, -3][i], .4); return a;
+});
+tl.to(answers[2], { x: 8, y: 8, "--off": "1px", duration: .08 }, 23.95);
+tl.to(answers[2], { x: 0, y: 0, "--off": "6px", backgroundColor: C.raspberry, color: C.foam, scale: 1.08, duration: .38, ease: "back.out(2.4)" }, 24.04);
+answers.forEach((a, i) => { if (i !== 2) tl.to(a, { opacity: .5, duration: .3 }, 24.1); });
+at($("#hurry"), 1290, 300);
+slap("#hurry", 24.75, -8, .4);
+// out to the lockup: the games pop off, then the lager opens under them
+tl.to("#h6 .wd", { y: -320, rotation: -8, duration: .38, ease: "power3.in", stagger: .03 }, 25.8);
+["#bag", "#nailed", "#hurry", "#timer", ...answers, "#lblGuess", "#lblQuiz"].forEach((s, i) => popOut(s, 25.82 + i * .025, .3));
+tl.fromTo("#bgLager2", { clipPath: "circle(0px at 960px 540px)" }, { clipPath: "circle(1200px at 960px 540px)", duration: .7, ease: "expo.inOut" }, 26.0);
+hide("#s6", 26.7); hide("#bgKraft", 26.7);
+
+/* ================= S7: lockup ================= */
+show("#s7", 26.3);
+const logo = coaster({ ring: { text: ("ØLTIME" + NB + "★" + NB).repeat(4), fs: 23 }, fill: "beer", ink: "stout", size: 640, spin: 14, offset: -20,
+  center: `<div style="font-size:3.3em;-webkit-text-stroke:0;margin-top:-.06em">Ø</div>`, fontScale: .1 });
+$("#logoWrap").appendChild(logo);
+gsap.set(logo, { xPercent: -50, yPercent: -50, left: 600, top: 540 });
+slap(logo, 26.45, -3, .55);
+$("#word").innerHTML = [..."Øltime"].map((ch) => `<span>${ch}</span>`).join("");
+$$("#word span").forEach((s, i) => pop(s, 26.85 + i * .06, [-6, 4, -3, 5, -4, 3][i], .5));
+gsap.set("#tag .wi", { display: "inline-block", yPercent: 110 });
+tl.to("#tag .wi", { yPercent: 0, duration: .6, ease: "back.out(1.4)", stagger: .1 }, 27.35);
+slap("#skal", 27.95, 10);
+tl.to("#skal", { keyframes: [{ rotation: 3, scale: 1.07, duration: .12 }, { rotation: 15, duration: .13 }, { rotation: 10, scale: 1, duration: .12 }] }, 28.9);
+// loop: everything pops off to the empty lager the film starts on
+popOut("#skal", 29.4); popOut(logo, 29.48, .34);
+tl.to("#word span", { scale: 0, opacity: 0, duration: .25, ease: "back.in(2)", stagger: .025 }, 29.45);
+tl.to("#tag .wi", { yPercent: 110, duration: .3, ease: "power2.in" }, 29.5);
+tl.set({}, {}, DURATION);
+
+/* ---------- per-frame state ---------- */
+function sync(t) {
+  coasters.forEach((c) => c.g.setAttribute("transform", `rotate(${(t * c.spin + c.offset) % 360} 100 100)`));
+  $("#dots").style.backgroundPosition = `${t * 9}px ${t * -6}px`;
+  // pint
+  const beerTop = 122 - S.level * 107, head = Math.min(9, 122 - beerTop) + S.splash * 2;
+  const amp = .5 + S.splash * 1.6;
+  let d = `M-2,${beerTop + head + 1}`;
+  for (let x = -2; x <= 62; x += 4) d += `L${x},${beerTop + Math.sin(x / 7 + t * 9) * amp + Math.sin(x / 3 - t * 13) * amp * .4}`;
+  $("#foamPath").setAttribute("d", d + `L62,${beerTop + head + 1}Z`);
+  $("#beerRect").setAttribute("y", beerTop + head);
+  pintBubbles.forEach((b) => { const y = 122 - ((t * b.sp + b.ph) % 110);
+    b.c.setAttribute("cx", b.x + Math.sin(t * 3 + b.ph) * 1.2); b.c.setAttribute("cy", y); b.c.setAttribute("r", y > beerTop + head + 2 ? b.r : 0); });
+  const surf = beerTop - 2, top = -34 + (surf + 34) * S.streamOut, bot = -34 + (surf + 34) * S.streamIn;
+  const w = 2.8 + Math.sin(t * 20) * .25;
+  $("#stream").setAttribute("d", bot > top + .5 ? `M${30 - w},${top} L${30 + w},${top} L${30 + w * .8},${bot} L${30 - w * .8},${bot} Z` : "");
+  // quiz timer
+  const left = 1 - S.drain;
+  $("#tBeer").setAttribute("transform", `translate(0 ${(S.drain * 128).toFixed(2)})`);
+  $("#tNum").textContent = Math.ceil(left * 10 - 1e-6);
+  const hurry = left < .35 && left > 0;
+  $("#tOutline").setAttribute("stroke", hurry ? C.raspberry : C.stout);
+  $("#timerShake").style.transform = hurry ? `rotate(${Math.sin(t * Math.PI * 4) * 4}deg)` : "";
+  // the bag rocks on its base until it's torn open
+  $("#bagRock").style.transform = t < 23.72 ? `rotate(${Math.sin(t * 2 * Math.PI / 3.2) * 2.5}deg)` : "";
+  // the logo floats
+  $("#logoWrap").style.transform = `translateY(${Math.sin(t * 1.6) * 8}px)`;
+}
+
+window.DURATION = DURATION;
+window.seek = (t) => { tl.time(Math.min(t, DURATION - 1e-4), false); sync(t); };
+const q = new URLSearchParams(location.search);
+document.fonts.load('800 40px "Bricolage"').then(() => document.fonts.load('40px "Noto Color Emoji"', "🤩")).then(() => document.fonts.ready).then(() => {
+  seek(+q.get("t") || 0);
+  if (q.has("play")) {
+    const fit = () => { $("#stage").style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }; fit(); onresize = fit;
+    const t0 = performance.now() - (+q.get("t") || 0) * 1000;
+    (function loop() { seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+  }
+  window.READY = true;
+});
+</script>
+</body>
+</html>
