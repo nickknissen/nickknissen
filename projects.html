@@ -73,10 +73,6 @@
       border-radius: 14px;
       padding: 1rem 1.1rem;
     }
-    /* A card without media next to one with media keeps its own height. */
-    ul.projects li:has(.shot) + li:not(:has(.shot)) {
-      align-self: start;
-    }
     a {
       color: var(--fg);
       text-decoration: none;
@@ -97,6 +93,51 @@
       border-radius: 8px;
       background: var(--tag);
       margin-bottom: 0.8rem;
+    }
+    .shot[role="button"] {
+      cursor: zoom-in;
+    }
+    .shot[role="button"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    dialog.lightbox {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      width: min(94vw, 1100px);
+      max-width: none;
+      max-height: 94vh;
+      overflow: visible;
+    }
+    dialog.lightbox::backdrop {
+      background: rgba(0, 0, 0, 0.82);
+    }
+    dialog.lightbox img,
+    dialog.lightbox video {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 94vh;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+    dialog.lightbox img {
+      cursor: zoom-out;
+    }
+    dialog.lightbox button {
+      position: absolute;
+      top: -0.6rem;
+      right: -0.6rem;
+      width: 2rem;
+      height: 2rem;
+      border: 0;
+      border-radius: 50%;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+      line-height: 1;
+      cursor: pointer;
     }
     .project-title {
       font-weight: 600;
@@ -153,7 +194,7 @@
 
     <ul class="projects">
       <li>
-        <img class="shot" src="/media/tableplus-command-palette.webp" alt="Command Palette listing saved TablePlus connections with database type and environment tags" width="880" height="550" loading="lazy" />
+        <img class="shot" src="/media/tableplus-command-palette.webp" alt="Command Palette listing saved TablePlus connections with database type and environment tags" width="704" height="440" loading="lazy" />
         <span class="project-title">TablePlus Command Palette</span>
         <p class="project-meta">PowerToys Command Palette extension for opening saved TablePlus connections without leaving the keyboard.</p>
         <ul class="stack">
@@ -167,7 +208,7 @@
         </div>
       </li>
       <li>
-        <img class="shot" src="/media/tailscale-command-palette.webp" alt="Command Palette showing Tailscale commands such as Status, All Devices and Toggle Connection" width="880" height="550" loading="lazy" />
+        <img class="shot" src="/media/tailscale-command-palette.webp" alt="Command Palette showing Tailscale commands such as Status, All Devices and Toggle Connection" width="704" height="440" loading="lazy" />
         <span class="project-title">Tailscale Command Palette</span>
         <p class="project-meta">PowerToys Command Palette extension for browsing Tailnet devices and copying their IPv4 / MagicDNS addresses.</p>
         <ul class="stack">
@@ -195,6 +236,7 @@
         </div>
       </li>
       <li>
+        <img class="shot" src="/media/homeassistant-command-palette.webp" alt="Command Palette listing Home Assistant entities such as lights, switches and a media player with their on/off state" width="880" height="550" loading="lazy" />
         <span class="project-title">Home Assistant Command Palette</span>
         <p class="project-meta">PowerToys Command Palette extension for searching and toggling Home Assistant entities via the REST API.</p>
         <ul class="stack">
@@ -375,6 +417,55 @@
 
     <footer><a href="/">s-nissen.dk</a></footer>
   </main>
+  <dialog class="lightbox" aria-label="Enlarged view"></dialog>
+  <script>
+    // Click a screenshot or video to open a bigger version.
+    (function () {
+      var dialog = document.querySelector("dialog.lightbox");
+      if (!dialog || !dialog.showModal) return;
+      function open(shot) {
+        var big;
+        if (shot.tagName === "VIDEO") {
+          big = document.createElement("video");
+          big.src = shot.currentSrc || shot.src;
+          big.poster = shot.poster;
+          big.controls = true;
+          big.muted = true;
+          big.loop = true;
+          big.playsInline = true;
+          big.autoplay = true;
+          shot.pause();
+        } else {
+          big = document.createElement("img");
+          big.src = shot.currentSrc || shot.src;
+          big.alt = shot.alt;
+        }
+        var close = document.createElement("button");
+        close.type = "button";
+        close.setAttribute("aria-label", "Close");
+        close.textContent = "×";
+        dialog.replaceChildren(big, close);
+        dialog.showModal();
+      }
+      dialog.addEventListener("click", function (e) {
+        if (e.target.tagName !== "VIDEO") dialog.close();
+      });
+      dialog.addEventListener("close", function () {
+        dialog.replaceChildren();
+      });
+      document.querySelectorAll(".shot").forEach(function (shot) {
+        shot.setAttribute("role", "button");
+        shot.tabIndex = 0;
+        shot.addEventListener("click", function () { open(shot); });
+        shot.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open(shot);
+          }
+        });
+      });
+    })();
+  </script>
   <script>
     // Play showcase videos only while they are on screen.
     (function () {
