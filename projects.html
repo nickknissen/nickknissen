@@ -35,7 +35,7 @@
       color: var(--fg);
       font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       display: grid;
-      place-items: center;
+      place-items: start center;
       padding: 2rem;
     }
     main {
@@ -60,6 +60,7 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 1rem;
+      overflow-anchor: none;
     }
     @media (max-width: 36rem) {
       ul.projects {
@@ -164,6 +165,80 @@
       padding: 0.05rem 0.6rem;
       font-size: 0.8rem;
     }
+    ul.stack li.match {
+      color: var(--fg);
+      box-shadow: inset 0 0 0 1px var(--underline);
+    }
+    .filters {
+      margin: 0 0 1.25rem;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      font: inherit;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: var(--fg);
+      background: var(--tag);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 0.3rem 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .chip[hidden] {
+      display: none;
+    }
+    .chip .n {
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .chip:hover:not(:disabled) {
+      border-color: var(--underline);
+    }
+    .chip:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .chip[aria-pressed="true"] {
+      background: var(--fg);
+      color: var(--bg);
+    }
+    .chip[aria-pressed="true"] .n {
+      color: inherit;
+      opacity: 0.65;
+    }
+    .chip:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .chip.more {
+      background: transparent;
+      color: var(--muted);
+      border-color: var(--underline);
+    }
+    .chip.more:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    ul.projects > li[hidden] {
+      display: none;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     .project-links {
       display: flex;
       flex-wrap: wrap;
@@ -191,6 +266,11 @@
   <main>
     <h1>Projects</h1>
     <p class="lede">Things I've shipped and what I've been working on lately.</p>
+
+    <div class="filters" role="group" aria-label="Filter projects by stack" hidden>
+      <div class="chips"></div>
+      <p class="sr-only" aria-live="polite"></p>
+    </div>
 
     <ul class="projects">
       <li>
@@ -288,6 +368,7 @@
         <p class="project-meta">Home Assistant Aula integration — schedules, messages and tasks exposed as sensors and calendars.</p>
         <ul class="stack">
           <li>Python</li>
+          <li>Home Assistant</li>
         </ul>
         <div class="project-links">
           <a href="https://github.com/nickknissen/hass-aula">Source</a>
@@ -321,6 +402,7 @@
         <p class="project-meta">Home Assistant integration for Monta EV chargers — sensors, switches, Energy dashboard support and start / stop charging services.</p>
         <ul class="stack">
           <li>Python</li>
+          <li>Home Assistant</li>
         </ul>
         <div class="project-links">
           <a href="https://github.com/nickknissen/hass-monta">Source</a>
@@ -422,6 +504,129 @@
     <footer><a href="/">s-nissen.dk</a></footer>
   </main>
   <dialog class="lightbox" aria-label="Enlarged view"></dialog>
+  <script>
+    // Filter the cards by the tags in their stack lists. Picking several tags
+    // narrows to projects that use all of them; ?stack=Python&stack=SQLite links work.
+    (function () {
+      var bar = document.querySelector(".filters");
+      var cards = document.querySelectorAll("ul.projects > li");
+      if (!bar || !cards.length) return;
+      var chips = bar.querySelector(".chips");
+      var status = bar.querySelector("[aria-live]");
+      var MIN_SHOWN = 2; // tags on fewer projects than this wait behind "more"
+
+      var projects = Array.prototype.map.call(cards, function (li) {
+        var tagEls = li.querySelectorAll("ul.stack li");
+        return {
+          li: li,
+          tagEls: tagEls,
+          tags: Array.prototype.map.call(tagEls, function (t) { return t.textContent.trim(); })
+        };
+      });
+
+      // Most used first; ties keep the order they first appear on the page.
+      var uses = {}, firstSeen = [];
+      projects.forEach(function (p) {
+        p.tags.forEach(function (t) {
+          if (!uses[t]) { uses[t] = 0; firstSeen.push(t); }
+          uses[t]++;
+        });
+      });
+      var tags = firstSeen.slice().sort(function (a, b) {
+        return uses[b] - uses[a] || firstSeen.indexOf(a) - firstSeen.indexOf(b);
+      });
+
+      var selected = [];
+      new URLSearchParams(location.search).getAll("stack").forEach(function (t) {
+        if (uses[t] && selected.indexOf(t) < 0) selected.push(t);
+      });
+      var expanded = false;
+
+      function usesAll(p, list) {
+        return list.every(function (t) { return p.tags.indexOf(t) >= 0; });
+      }
+      function chip(label) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        var n = document.createElement("span");
+        n.className = "n";
+        n.setAttribute("aria-hidden", "true");
+        b.append(label, n);
+        return b;
+      }
+
+      var all = chip("All");
+      all.addEventListener("click", function () { selected = []; update(true); });
+      var buttons = tags.map(function (t) {
+        var b = chip(t);
+        b.addEventListener("click", function () {
+          var i = selected.indexOf(t);
+          if (i < 0) selected.push(t); else selected.splice(i, 1);
+          update(true);
+          if (b.hidden) more.focus();
+        });
+        return b;
+      });
+      var more = document.createElement("button");
+      more.type = "button";
+      more.className = "chip more";
+      more.addEventListener("click", function () { expanded = !expanded; update(false); });
+      chips.append.apply(chips, [all].concat(buttons, more));
+
+      var main = bar.closest("main");
+      function update(changed) {
+        // Keep the page at least as tall as what is on screen now, so a short
+        // result doesn't pull the scroll position (and the filter bar) around.
+        if (changed && main) {
+          main.style.minHeight = Math.max(0, innerHeight - main.getBoundingClientRect().top) + "px";
+        }
+        var shown = 0;
+        projects.forEach(function (p) {
+          var on = usesAll(p, selected);
+          p.li.hidden = !on;
+          if (on) shown++;
+          p.tagEls.forEach(function (el, i) {
+            el.classList.toggle("match", selected.indexOf(p.tags[i]) >= 0);
+          });
+        });
+
+        all.setAttribute("aria-pressed", String(!selected.length));
+        all.lastChild.textContent = projects.length;
+        var tucked = 0, rare = 0;
+        buttons.forEach(function (b, i) {
+          var t = tags[i], on = selected.indexOf(t) >= 0;
+          var n = on ? shown : projects.filter(function (p) {
+            return p.tags.indexOf(t) >= 0 && usesAll(p, selected);
+          }).length;
+          b.setAttribute("aria-pressed", String(on));
+          b.lastChild.textContent = n;
+          b.disabled = !on && !n;
+          if (uses[t] < MIN_SHOWN) {
+            rare++;
+            b.hidden = !expanded && !on;
+            if (b.hidden) tucked++;
+          }
+        });
+        more.hidden = !rare || (!expanded && !tucked);
+        more.textContent = expanded ? "Fewer" : "+" + tucked + " more";
+        more.setAttribute("aria-expanded", String(expanded));
+
+        if (!changed) return;
+        status.textContent = selected.length
+          ? shown + " of " + projects.length + " projects use " + selected.join(" and ")
+          : "Showing all " + projects.length + " projects";
+        var q = new URLSearchParams(location.search);
+        q.delete("stack");
+        selected.forEach(function (t) { q.append("stack", t); });
+        var s = q.toString();
+        history.replaceState(null, "", location.pathname + (s ? "?" + s : "") + location.hash);
+      }
+
+      update(false);
+      bar.hidden = false;
+    })();
+  </script>
   <script>
     // Click a screenshot or video to open a bigger version.
     (function () {
