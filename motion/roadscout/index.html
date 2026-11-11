@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RoadScout motion</title>
+<!--
+  35 s motion graphic for RoadScout, 1920x1080.
+  Every frame is a pure function of time: window.seek(seconds) renders it.
+  Open with ?play to watch in a browser, ?t=12.5 to inspect one frame, and
+  ?map to see the whole generated map.
+  The map is a made-up Danish village built from a fixed seed, not real roads,
+  so nobody's running history ends up on the page. The panels copy the app's
+  own markup, labels and colours. Coverage, the planned route and its stats are
+  computed from that generated network: the route is an open Rural Postman
+  walk over every untraveled Segment in the drawn area, like the Plan tool's
+  "Everything" setting.
+-->
+<style>
+  @font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url("assets/archivo-latin-standard-normal.woff2") format("woff2-variations"); }
+  @font-face { font-family: "Inter"; font-weight: 100 900; src: url("assets/inter-latin-standard-normal.woff2") format("woff2-variations"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url("assets/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("assets/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+  :root {
+    /* RoadScout's own palette (web/index.html :root and the map layer styles in app.js) */
+    --bg: #1b1f24; --panel: #23282f; --ink: #e7ecf2; --muted: #9aa6b2; --accent: #ff5a3c; --ok: #36b37e; --bad: #e5564a;
+    --land: #14171b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; overflow: hidden; }
+  body { font-family: "Inter", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--land); transform-origin: 0 0; }
+  .layer { position: absolute; inset: 0; }
+  .abs { position: absolute; left: 0; top: 0; }
+  #map { position: absolute; inset: 0; }
+  #mapSvg { position: absolute; inset: 0; }
+  #dim { background: #0b0d10; opacity: 0; }
+  #scrim { background: linear-gradient(90deg, rgba(14,16,19,.94) 0%, rgba(14,16,19,.86) 30%, rgba(14,16,19,.35) 46%, rgba(14,16,19,0) 56%); opacity: 0; }
+
+  .hl { font-family: "Archivo", sans-serif; font-weight: 800; font-stretch: 92%; line-height: .98; letter-spacing: -.018em; white-space: nowrap; }
+  .kicker { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 25px; letter-spacing: .2em; color: var(--accent); text-transform: uppercase; white-space: nowrap; }
+  .sub { font-weight: 500; font-size: 31px; line-height: 1.36; color: #a9b3be; }
+  .m { display: block; overflow: hidden; padding: 0 .05em .09em; margin: 0 -.05em -.09em; }
+  .m > span { display: inline-block; will-change: transform; }
+  .or { color: var(--accent); }
+
+  /* copy beside the map */
+  .side { left: 112px; width: 780px; }
+  .side .hl { font-size: 98px; margin-top: 24px; }
+  .side .sub { margin-top: 30px; max-width: 690px; }
+
+  /* S1 hook */
+  #hook { left: 0; width: 1920px; text-align: center; }
+  #hook .hl { font-size: 128px; }
+  #tabs { position: absolute; left: 0; top: 0; }
+  .tab { position: absolute; left: 0; top: 0; height: 70px; padding: 0 26px 0 22px; display: flex; align-items: center; gap: 14px;
+    background: var(--panel); border: 1.5px solid #3a424c; border-bottom: none; border-radius: 16px 16px 0 0; white-space: nowrap;
+    font-weight: 600; font-size: 25px; color: var(--ink); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+  .tab .fav { width: 20px; height: 20px; border-radius: 6px; flex: none; }
+  .tab .x { color: #6b7681; font-size: 24px; margin-left: 6px; font-weight: 500; }
+  .tab.rs { background: #2b3139; border-color: var(--accent); }
+
+  /* ---- panel replicas: RoadScout's .panel at 1.5x ---- */
+  .panel { position: absolute; left: 0; top: 0; width: 300px; transform-origin: 0 0;
+    font: 14px/1.4 "Inter", sans-serif; color: var(--ink);
+    background: var(--panel); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.4), 0 30px 80px rgba(0,0,0,.35); padding: 12px 14px; }
+  .panel h1 { font-size: 15px; margin: 0; letter-spacing: .3px; flex: 1; font-weight: 700; }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 14px 0 6px; font-weight: 700; }
+  .panel h2:first-child { margin-top: 2px; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+  .row label { flex: 1; }
+  .pill { font-size: 11px; padding: 1px 7px; border-radius: 20px; background: #333b45; color: var(--muted); }
+  .pill.ok { background: rgba(54,179,126,.18); color: var(--ok); }
+  .pill.bad { background: rgba(229,86,74,.18); color: var(--bad); }
+  .btn { font: inherit; color: var(--ink); background: #2e353d; border: 1px solid #3a424c; border-radius: 7px; padding: 6px 9px; text-align: center; white-space: nowrap; }
+  .btn.active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1f24; font-weight: 600; }
+  .btn.primary.off { opacity: .5; }
+  .sel { font: inherit; color: var(--ink); background: #2e353d; border: 1px solid #3a424c; border-radius: 7px; padding: 5px 9px; flex: 1; display: flex; justify-content: space-between; }
+  .sel::after { content: "▾"; color: var(--muted); }
+  .seg { display: flex; background: #2e353d; border: 1px solid #3a424c; border-radius: 8px; padding: 3px; }
+  .seg > div { flex: 1; border-radius: 6px; padding: 7px 8px; color: var(--muted); text-align: center; }
+  .seg > div.active { background: var(--accent); color: #1b1f24; font-weight: 600; }
+  .btnrow { display: flex; gap: 6px; }
+  .btnrow > * { flex: 1; }
+  .stat { font-variant-numeric: tabular-nums; }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+  .hint b { color: var(--ink); }
+  .tagline { color: var(--muted); font-size: 12px; line-height: 1.35; margin: 2px 0 10px; }
+  .panel-head { display: flex; align-items: center; gap: 8px; }
+  .gear { font-size: 16px; line-height: 1; padding: 5px 9px; }
+  /* the app leaves checkboxes and sliders to Chrome's defaults */
+  .cb { width: 13px; height: 13px; border-radius: 2px; border: 1px solid #767676; background: #fff; flex: none; position: relative; margin: 0 1px; }
+  .cb.on { background: #0075ff; border-color: #0075ff; }
+  .cb.on::after { content: ""; position: absolute; left: 3.5px; top: .5px; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .legend-line { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+  .arealist { padding-left: 22px; }
+  .area-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; }
+  .area-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .area-pct { font-variant-numeric: tabular-nums; width: 46px; text-align: right; }
+  .area-miss { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .area-btn { display: inline-block; font-size: 14px; line-height: 1; opacity: .6; flex: none; }
+  .area-btn.active { opacity: 1; filter: drop-shadow(0 0 3px #fff); }
+  .area-proj { margin: 2px 0 0; }
+  .area-proj b { color: var(--ok); }
+  .range { position: relative; height: 16px; margin: 4px 0 0; }
+  .range .track { position: absolute; left: 0; right: 0; top: 6px; height: 4px; border-radius: 2px; background: #efefef; box-shadow: inset 0 0 0 1px #b2b2b2; }
+  .range .fillr { position: absolute; left: 0; top: 6px; height: 4px; border-radius: 2px; background: #0075ff; }
+  .range .thumb { position: absolute; top: 0; width: 16px; height: 16px; border-radius: 50%; background: #0075ff; margin-left: -8px; }
+  #planHint { min-height: 34px; }
+  .cvf-key { font-size: 11px; color: var(--muted); margin: 2px 0 0; }
+  .cvf-key div { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .cvf-key i { flex: none; width: 22px; height: 0; border-top: 3px solid; }
+  .dl { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 14px; border-radius: 12px; background: #2b3139; border: 1.5px solid #3a424c; box-shadow: 0 18px 40px rgba(0,0,0,.5); font-weight: 600; font-size: 21px; white-space: nowrap; }
+  .dl .ic { width: 34px; height: 40px; border-radius: 5px; background: #ff2d95; position: relative; font-family: "JetBrains Mono"; font-size: 10px; font-weight: 700; color: #1b1f24; display: grid; place-items: end center; padding-bottom: 4px; }
+  .dl small { display: block; font-weight: 500; font-size: 16px; color: var(--muted); margin-top: 1px; }
+
+  /* map annotations */
+  .alab { position: absolute; left: 0; top: 0; font-family: "Archivo"; font-weight: 700; font-stretch: 92%; font-size: 23px; color: #fff; white-space: nowrap; text-shadow: 0 0 6px #0b0d10, 0 0 3px #0b0d10, 0 2px 10px #0b0d10; }
+  .alab b { font-family: "JetBrains Mono"; font-weight: 700; font-size: 20px; margin-left: 8px; }
+
+  #cursor { position: absolute; left: 0; top: 0; width: 34px; height: 44px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.55)); }
+  .ripple { position: absolute; left: 0; top: 0; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 3px solid #fff; opacity: 0; }
+
+  #watch { position: absolute; left: 0; top: 0; }
+  #lockup { left: 0; width: 1920px; text-align: center; }
+  #lockup .hl { font-size: 176px; margin-top: 40px; font-stretch: 96%; }
+  #lockup .sub { margin-top: 24px; font-size: 40px; color: #b8c1cb; }
+  #lockup .kicker { margin-top: 38px; font-size: 25px; color: #7c8794; }
+  #mark { width: 150px; height: 150px; margin: 0 auto; border-radius: 36px; background: var(--bg); border: 1.5px solid #333b45; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="map"><svg id="mapSvg" width="1920" height="1080" viewBox="0 0 1920 1080"></svg></div>
+  <div class="layer" id="labels"></div>
+  <div class="layer" id="scrim"></div>
+  <div class="layer" id="dim"></div>
+
+  <!-- S1 hook -->
+  <div class="abs" id="hook" style="top:300px">
+    <div class="hl"><span class="m"><span>Five tabs to plan one run.</span></span></div>
+  </div>
+  <div class="abs" id="hook2" style="top:300px; left:0; width:1920px; text-align:center">
+    <div class="hl" style="font-size:128px"><span class="m"><span class="or">One map.</span></span></div>
+  </div>
+  <div id="tabs"></div>
+
+  <!-- copy beside the map -->
+  <div class="abs side" id="c2" style="top:300px">
+    <div class="kicker"><span class="m"><span>01 · Untraveled</span></span></div>
+    <div class="hl"><span class="m"><span>Every road</span></span><span class="m"><span>you haven't run.</span></span></div>
+    <div class="sub"><span class="m"><span>Paved in red, unpaved in yellow,</span></span><span class="m"><span>roads that don't count in violet.</span></span></div>
+  </div>
+  <div class="abs side" id="c3" style="top:300px">
+    <div class="kicker"><span class="m"><span>02 · Coverage</span></span></div>
+    <div class="hl"><span class="m"><span>How far</span></span><span class="m"><span>to <span class="or">100%</span>?</span></span></div>
+    <div class="sub"><span class="m"><span>Each parish in view, with the kilometres</span></span><span class="m"><span>left. 🎯 jumps to what you missed.</span></span></div>
+  </div>
+  <div class="abs side" id="c4" style="top:300px">
+    <div class="kicker"><span class="m"><span>03 · Plan</span></span></div>
+    <div class="hl"><span class="m"><span>Draw an area.</span></span><span class="m"><span class="or">Get a route.</span></span></div>
+    <div class="sub"><span class="m"><span>It covers every untraveled road inside,</span></span><span class="m"><span>with as little doubling back as it can.</span></span></div>
+  </div>
+  <div class="abs side" id="c5" style="top:300px">
+    <div class="kicker"><span class="m"><span>04 · Check</span></span></div>
+    <div class="hl"><span class="m"><span>Has anyone</span></span><span class="m"><span>run it? Is it</span></span><span class="m"><span>public?</span></span></div>
+    <div class="sub"><span class="m"><span>Strava's heatmap and Denmark's road</span></span><span class="m"><span>register on the same map.</span></span></div>
+  </div>
+  <div class="abs side" id="c6" style="top:300px">
+    <div class="kicker"><span class="m"><span>05 · Run</span></span></div>
+    <div class="hl"><span class="m"><span>Then go</span></span><span class="m"><span class="or">run it.</span></span></div>
+    <div class="sub"><span class="m"><span>Download the GPX and open it</span></span><span class="m"><span>as a course in Garmin Connect.</span></span></div>
+  </div>
+
+  <!-- panel replicas (filled in by script) -->
+  <div id="panels"></div>
+  <div class="dl" id="dlChip"><div class="ic">GPX</div><div>roadscout-new-roads.gpx<small id="dlSize"></small></div></div>
+
+  <svg id="watch" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+
+  <!-- lockup -->
+  <div class="abs" id="lockup" style="top:250px">
+    <div id="mark"></div>
+    <div class="hl"><span class="m"><span>RoadScout</span></span></div>
+    <div class="sub"><span class="m"><span>Find the roads you haven't run yet and plan routes to cover them.</span></span></div>
+    <div class="kicker"><span class="m"><span>Flask · Leaflet · MapLibre GL · BRouter</span></span></div>
+  </div>
+
+  <svg id="cursor" viewBox="0 0 34 44"><path d="M3,2 L3,34 L11,26.5 L16.5,39 L22,36.6 L16.6,24.4 L27.5,24.4 Z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg>
+  <div class="ripple" id="ripple"></div>
+</div>
+
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+const mk = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+const DURATION = 35, POSTER = 33.8;
+const q = new URLSearchParams(location.search);
+
+// Map layer colours, straight from app.js
+const C = {
+  paved: "#ff5a3c", unpaved: "#ffd23c", nonc: "#a06dff", area: "#4d50ff", neon: "#39ff14", draw: "#b026ff",
+  reward: "#00e5ff", route: "#ff2d95", start: "#22c55e", ok: "#36b37e",
+  // CVF SLD colours
+  stat: "#FF0000", komm: "#00B800", pfv: "#306AA4", pvej: "#0099FF",
+};
+
+/* =====================================================================
+   A made-up village, generated from a fixed seed. World units are metres,
+   y grows southwards like screen space.
+   ===================================================================== */
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash3(a, b, c) { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+function noise(seed, n = 8) {
+  const r = mulberry(seed), w = [];
+  for (let k = 0; k < n; k++) { const a = r() * Math.PI * 2, f = 0.6 + r() * 0.8; w.push([Math.cos(a) * f, Math.sin(a) * f, r() * 6.283]); }
+  const norm = Math.sqrt(2 / n) * 0.7;
+  return (x, y) => { let s = 0; for (const [fx, fy, p] of w) s += Math.sin(x * fx + y * fy + p); return s * norm; };
+}
+function ringNoise(seed, amp) {
+  const r = mulberry(seed), t = [1, 2, 3, 5, 7].map((k) => [k, r() * 6.283, (0.5 + r()) / k]);
+  return (th) => t.reduce((s, [k, p, a]) => s + a * Math.sin(k * th + p), 0) * amp;
+}
+const blob = (x, y, R, seed, amp = 0.32) => ({ x, y, R, n: ringNoise(seed, amp) });
+const blobRatio = (b, x, y) => { const dx = x - b.x, dy = y - b.y; return Math.hypot(dx, dy) / (b.R * (1 + b.n(Math.atan2(dy, dx)))); };
+const blobPoly = (b, k = 120) => Array.from({ length: k }, (_, i) => { const th = (i / k) * Math.PI * 2; const r = b.R * (1 + b.n(th)); return [b.x + Math.cos(th) * r, b.y + Math.sin(th) * r]; });
+
+const GRID = 125, NI = 38, NJ = 24;
+const [wx1, wy1, wx2, wy2, wx3, wy3] = [11, 12, 13, 14, 15, 16].map((s) => noise(s));
+function warp(x, y) {
+  return [x + 120 * wx1(x / 750, y / 750) + 34 * wx2(x / 240, y / 240) + 170 * wx3(x / 2200, y / 2200),
+          y + 120 * wy1(x / 750, y / 750) + 34 * wy2(x / 240, y / 240) + 170 * wy3(x / 2200, y / 2200)];
+}
+const TOWN = blob(-250, 120, 1180, 21), HAMLET = blob(2750, 1450, 440, 22);
+const LAKE = blob(-2350, 1300, 560, 23, 0.26);
+const FORESTS = [blob(2250, -1450, 900, 24), blob(-3050, -1600, 680, 25), blob(-950, 2250, 430, 26)];
+const HOME = [-350, 180];
+const inTown = (x, y) => Math.min(blobRatio(TOWN, x, y), blobRatio(HAMLET, x, y)) < 1;
+const inForest = (x, y) => FORESTS.some((f) => blobRatio(f, x, y) < 1);
+const nBend = noise(17);
+
+function buildNetwork() {
+  const raw = [];
+  for (let i = -NI; i <= NI; i++) for (let j = -NJ; j <= NJ; j++) for (const dir of [0, 1]) {
+    const i1 = dir ? i : i + 1, j1 = dir ? j + 1 : j;
+    if (i1 > NI || j1 > NJ) continue;
+    const SUBS = 8, pts = Array.from({ length: SUBS + 1 }, (_, k) => warp((i + ((i1 - i) * k) / SUBS) * GRID, (j + ((j1 - j) * k) / SUBS) * GRID));
+    const [mx, my] = pts[SUBS / 2];
+    if (pts.some(([x, y]) => blobRatio(LAKE, x, y) < 1.14)) continue;
+    const rnd = hash3(i + 500, j + 500, dir + 7);
+    const major = (!dir && j === 1) || (dir && (i === -2 || i === 17));
+    const coarse = dir ? ((i % 4) + 4) % 4 === 0 : ((j % 4) + 4) % 4 === 1;
+    let keep, cls;
+    if (major) { keep = true; cls = "major"; }
+    else if (inTown(mx, my)) { keep = rnd < 0.86; cls = "street"; }
+    else if (inForest(mx, my)) { keep = coarse ? rnd < 0.9 : rnd < 0.2; cls = "path"; }
+    else { keep = coarse ? rnd < 0.88 : rnd < 0.07; cls = coarse ? "road" : "stub"; }
+    if (!keep) continue;
+    // trails and lanes bend between junctions; the junctions themselves stay put
+    const amp = cls === "path" ? 24 : cls === "road" || cls === "stub" ? 7 : 3;
+    const ax = pts[SUBS][0] - pts[0][0], ay = pts[SUBS][1] - pts[0][1], al = Math.hypot(ax, ay) || 1;
+    for (let k = 1; k < SUBS; k++) {
+      const o = amp * Math.sin((Math.PI * k) / SUBS) * nBend(pts[k][0] / 140, pts[k][1] / 140);
+      pts[k] = [pts[k][0] - (ay / al) * o, pts[k][1] + (ax / al) * o];
+    }
+    raw.push({ a: `${i},${j}`, b: `${i1},${j1}`, pts, cls, rnd });
+  }
+  // keep the largest connected piece
+  const adj = new Map();
+  raw.forEach((e, k) => { for (const n of [e.a, e.b]) { if (!adj.has(n)) adj.set(n, []); adj.get(n).push(k); } });
+  const comp = new Map(); let best = null, bestN = 0;
+  for (const start of adj.keys()) {
+    if (comp.has(start)) continue;
+    const stack = [start], id = start; let n = 0; comp.set(start, id);
+    while (stack.length) { const u = stack.pop(); n++; for (const k of adj.get(u)) { const e = raw[k]; const v = e.a === u ? e.b : e.a; if (!comp.has(v)) { comp.set(v, id); stack.push(v); } } }
+    if (n > bestN) { bestN = n; best = id; }
+  }
+  const edges = raw.filter((e) => comp.get(e.a) === best);
+  const deg = new Map(), inc = new Map();
+  edges.forEach((e, k) => { for (const n of [e.a, e.b]) { deg.set(n, (deg.get(n) || 0) + 1); if (!inc.has(n)) inc.set(n, []); inc.get(n).push(k); } });
+  const pos = new Map();
+  edges.forEach((e) => { pos.set(e.a, e.pts[0]); pos.set(e.b, e.pts.at(-1)); });
+
+  // Segments: stretches between junctions (dead ends count as junctions too)
+  const used = new Uint8Array(edges.length), segs = [];
+  for (const [n, d] of deg) {
+    if (d === 2) continue;
+    for (const k0 of inc.get(n)) {
+      if (used[k0]) continue;
+      let cur = n, k = k0; const pts = [], parts = [];
+      for (;;) {
+        used[k] = 1; const e = edges[k]; parts.push(e);
+        const fwd = e.a === cur, p = fwd ? e.pts : [...e.pts].reverse();
+        pts.push(...(pts.length ? p.slice(1) : p));
+        cur = fwd ? e.b : e.a;
+        if (deg.get(cur) !== 2) break;
+        const nk = inc.get(cur).find((x) => x !== k);
+        if (used[nk]) break;
+        k = nk;
+      }
+      segs.push({ a: n, b: cur, pts, parts });
+    }
+  }
+  return { edges, segs, deg, pos };
+}
+const NET = buildNetwork();
+
+/* ---- coverage state of each Segment ---- */
+const nU1 = noise(31), nU2 = noise(32), nPave = noise(33), nHeat = noise(34);
+const PLAN_C = [1180, -460];
+const plen = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
+function along(pts, f) {
+  const L = plen(pts) * f; let s = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (s + d >= L) { const k = d ? (L - s) / d : 0; return [lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]; } s += d; }
+  return pts.at(-1);
+}
+NET.segs.forEach((s, idx) => {
+  s.id = idx;
+  s.len = plen(s.pts);
+  s.mid = along(s.pts, 0.5);
+  const [x, y] = s.mid;
+  const cls = s.parts.map((p) => p.cls);
+  s.cls = cls.includes("major") ? "major" : cls.includes("path") ? "path" : cls.includes("street") ? "street" : cls.includes("road") ? "road" : "stub";
+  s.town = inTown(x, y);
+  s.dead = NET.deg.get(s.a) === 1 || NET.deg.get(s.b) === 1;
+  const r = s.parts[0].rnd;
+  // driveways and service stubs are drawn but do not count
+  s.counts = !(s.cls === "stub" && s.dead && s.len < 300) && !(s.dead && s.town && r < 0.18 && s.len < 200);
+  s.unpaved = s.cls === "path" || ((s.cls === "road" || s.cls === "stub") && nPave(x / 700, y / 700) > 0.5) || (s.town && r > 0.965);
+  const d = Math.hypot(x - HOME[0], y - HOME[1]);
+  const dp = Math.hypot(x - PLAN_C[0], y - PLAN_C[1]);
+  // in town: a few pockets of streets not run yet; outside: the further from home, the less of it has been run
+  const h = hash3(s.id, 5, 1), bump = 1.0 * Math.exp(-((dp / 640) ** 2));
+  const score = s.town
+    ? 0.6 * nU2(x / 220, y / 220) + 0.3 * (h - 0.5) - 0.2 + bump
+    : -0.15 + 0.75 * smooth((d - 600) / 4000) + 0.45 * nU1(x / 900, y / 900) + 0.2 * nU2(x / 220, y / 220) + 0.22 * (h - 0.5) + (s.cls === "path" ? 0.15 : 0) + bump;
+  s.untrav = (score - (s.cls === "major" ? 0.6 : 0)) > 0.3 || (!s.counts && score > 0.0);
+  // CVF road status, for the public/private layer
+  s.cvf = s.cls === "major" ? "stat" : !s.counts ? "pvej" : s.dead || (s.cls === "road" && r < 0.3) || (s.town && r < 0.14) ? "pfv" : "komm";
+  s.heat = s.cls === "major" ? 0.85 : clamp(0.55 * nHeat(x / 500, y / 500) + (s.untrav ? -0.15 : 0.35) + (s.cls === "path" ? 0.15 : 0) - d / 9000);
+});
+
+/* ---- Areas (Sogne): a warped Voronoi of a few seeds ---- */
+const AREA_SEEDS = [
+  ["Kildemose Sogn", -350, 150], ["Bøgely Sogn", 3050, -1450], ["Lyngbæk Sogn", -2650, 1150], ["Vestermark Sogn", -3000, -1500],
+  ["Sønderå Sogn", 2300, 1650], ["Egholt Sogn", 300, -2450], ["Rødkær Sogn", -700, 2600], ["Hesselby Sogn", 4700, 600]];
+const nBx = noise(41), nBy = noise(42), nBx2 = noise(43), nBy2 = noise(44);
+function clipHalf(poly, px, py, nx, ny) {
+  // keep points with (p - P)·n <= 0
+  const out = [], side = (p) => (p[0] - px) * nx + (p[1] - py) * ny;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], sa = side(a), sb = side(b);
+    if (sa <= 0) out.push(a);
+    if ((sa <= 0) !== (sb <= 0)) { const k = sa / (sa - sb); out.push([lerp(a[0], b[0], k), lerp(a[1], b[1], k)]); }
+  }
+  return out;
+}
+const AREAS = AREA_SEEDS.map(([name, sx, sy], k) => {
+  let poly = [[-6000, -4200], [6000, -4200], [6000, 4200], [-6000, 4200]];
+  AREA_SEEDS.forEach(([, ox, oy], m) => { if (m !== k) poly = clipHalf(poly, (sx + ox) / 2, (sy + oy) / 2, ox - sx, oy - sy); });
+  const wobbly = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 50));
+    for (let s = 0; s < n; s++) {
+      const x = lerp(a[0], b[0], s / n), y = lerp(a[1], b[1], s / n);
+      wobbly.push([x + 130 * nBx(x / 520, y / 520) + 45 * nBx2(x / 140, y / 140), y + 130 * nBy(x / 520, y / 520) + 45 * nBy2(x / 140, y / 140)]);
+    }
+  }
+  return { name, id: k, poly: wobbly, seed: [sx, sy] };
+});
+function inPoly(poly, x, y) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+NET.segs.forEach((s) => { s.area = AREAS.findIndex((a) => inPoly(a.poly, s.mid[0], s.mid[1])); });
+AREAS.forEach((a) => {
+  let tot = 0, left = 0, cx = 0, cy = 0, n = 0;
+  for (const s of NET.segs) if (s.area === a.id) { cx += s.mid[0] * s.len; cy += s.mid[1] * s.len; n += s.len; if (s.counts) { tot += s.len; if (s.untrav) left += s.len; } }
+  a.total = tot; a.left = left; a.pct = tot ? (1 - left / tot) * 100 : 0; a.c = n ? [cx / n, cy / n] : a.seed;
+});
+const HOME_AREA = AREAS[0];
+
+/* ---- 🎯 Find untraveled: cluster the area's untraveled roads (150 m endpoint gap), biggest first ---- */
+const FIND = (() => {
+  const segs = NET.segs.filter((s) => s.area === HOME_AREA.id && s.untrav);
+  const parent = segs.map((_, i) => i), find = (x) => { while (parent[x] !== x) x = parent[x] = parent[parent[x]]; return x; };
+  const ends = segs.map((s) => [s.pts[0], s.pts.at(-1)]);
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    if (ends[i].some((p) => ends[j].some((o) => Math.hypot(p[0] - o[0], p[1] - o[1]) < 150))) { const ri = find(i), rj = find(j); if (ri !== rj) parent[ri] = rj; }
+  }
+  const groups = {};
+  segs.forEach((s, i) => (groups[find(i)] ??= []).push(s));
+  const clusters = Object.values(groups).map((g) => ({ segs: g, length: g.reduce((t, s) => t + s.len, 0) })).sort((a, b) => b.length - a.length);
+  const c = clusters[0], xs = c.segs.flatMap((s) => s.pts.map((p) => p[0])), ys = c.segs.flatMap((s) => s.pts.map((p) => p[1]));
+  c.bbox = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  return { segs, clusters, main: c };
+})();
+
+/* ---- Plan: polygon around the cluster, then an open Rural Postman walk over it ---- */
+function hull(pts) {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (up.length >= 2 && cr(up.at(-2), up.at(-1), q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+const PLAN = (() => {
+  // six hand-placed-looking corners around the untraveled pocket east of the centre
+  const [cx, cy] = PLAN_C, poly = [];
+  for (let k = 0; k < 6; k++) {
+    const th = -Math.PI / 2 + (k * Math.PI * 2) / 6 + 0.3 + 0.14 * Math.sin(k * 2.3);
+    const rr = 640 * (0.9 + 0.16 * Math.cos(k * 1.7 + 0.4));
+    poly.push([cx + Math.cos(th) * rr * 1.08, cy + Math.sin(th) * rr * 0.88]);
+  }
+  // include_noncounting defaults to true, so every untraveled Segment inside is required
+  const req = NET.segs.filter((s) => s.untrav && s.pts.every((p) => inPoly(poly, p[0], p[1])));
+  // `components` in the app: disconnected clusters of untraveled road in the drawn area
+  const par = new Map(), f = (x) => { while (par.get(x) !== x) x = par.get(x); return x; };
+  for (const s of req) for (const n of [s.a, s.b]) if (!par.has(n)) par.set(n, n);
+  for (const s of req) par.set(f(s.a), f(s.b));
+  const components = new Set([...par.keys()].map(f)).size;
+  return { poly, req, components, c: [cx, cy] };
+})();
+
+// junction graph over every Segment, for shortest paths
+const NODE_IDS = new Map(); [...NET.deg.keys()].filter((n) => NET.deg.get(n) !== 2).forEach((n, i) => NODE_IDS.set(n, i));
+const NN = NODE_IDS.size, ADJ = Array.from({ length: NN }, () => []);
+NET.segs.forEach((s) => { s.u = NODE_IDS.get(s.a); s.v = NODE_IDS.get(s.b); if (s.u === s.v) return; ADJ[s.u].push(s.id); ADJ[s.v].push(s.id); });
+function dijkstra(srcs) {
+  const dist = new Float64Array(NN).fill(Infinity), prev = new Int32Array(NN).fill(-1), heap = [];
+  const push = (d, n) => { heap.push([d, n]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  for (const s of srcs) { dist[s] = 0; push(0, s); }
+  while (heap.length) {
+    const [d, u] = pop(); if (d > dist[u]) continue;
+    for (const sid of ADJ[u]) { const s = NET.segs[sid], v = s.u === u ? s.v : s.u, nd = d + s.len; if (nd < dist[v]) { dist[v] = nd; prev[v] = sid; push(nd, v); } }
+  }
+  return { dist, prev };
+}
+function pathSegs(dj, to) { const out = []; let n = to; while (dj.prev[n] >= 0) { const s = NET.segs[dj.prev[n]]; out.push(s.id); n = s.u === n ? s.v : s.u; } return out.reverse(); }
+const ROUTE = (() => {
+  const req = PLAN.req, multi = req.map((s) => s.id); // edges of the multigraph, by Segment id (deadheads repeat)
+  const touched = new Set(req.flatMap((s) => [s.u, s.v]));
+  // start: the required junction nearest home
+  let start = null, bd = Infinity;
+  for (const n of touched) { const [x, y] = NET.pos.get([...NODE_IDS.keys()][n]); const d = Math.hypot(x - HOME[0], y - HOME[1]); if (d < bd) { bd = d; start = n; } }
+  // connect islands to the start's component with shortest paths
+  const uf = new Map(), f = (x) => { while (uf.get(x) !== x) x = uf.get(x); return x; };
+  for (const n of touched) uf.set(n, n);
+  for (const s of req) uf.set(f(s.u), f(s.v));
+  for (;;) {
+    const root = f(start), mine = [...touched].filter((n) => f(n) === root), others = [...touched].filter((n) => f(n) !== root);
+    if (!others.length) break;
+    const dj = dijkstra(mine); let tgt = others[0];
+    for (const n of others) if (dj.dist[n] < dj.dist[tgt]) tgt = n;
+    for (const sid of pathSegs(dj, tgt)) { const s = NET.segs[sid]; multi.push(sid); for (const n of [s.u, s.v]) { if (!uf.has(n)) uf.set(n, n); touched.add(n); uf.set(f(n), f(start)); } }
+    uf.set(f(tgt), f(start));
+  }
+  // closed loop: pair up odd junctions by shortest path (greedy matching)
+  const degree = new Map(); for (const sid of multi) { const s = NET.segs[sid]; for (const n of [s.u, s.v]) degree.set(n, (degree.get(n) || 0) + 1); }
+  const odd = [...degree].filter(([, d]) => d % 2).map(([n]) => n);
+  const djs = new Map(odd.map((n) => [n, dijkstra([n])]));
+  const pairs = [];
+  for (let i = 0; i < odd.length; i++) for (let j = i + 1; j < odd.length; j++) pairs.push([djs.get(odd[i]).dist[odd[j]], odd[i], odd[j]]);
+  pairs.sort((a, b) => a[0] - b[0]);
+  const matched = new Set();
+  for (const [, a, b] of pairs) { if (matched.has(a) || matched.has(b)) continue; matched.add(a); matched.add(b); multi.push(...pathSegs(djs.get(a), b)); }
+  // Hierholzer
+  const inc = new Map(); multi.forEach((sid, k) => { const s = NET.segs[sid]; for (const n of [s.u, s.v]) { if (!inc.has(n)) inc.set(n, []); inc.get(n).push(k); } });
+  const usedE = new Uint8Array(multi.length), stack = [[start, -1]], circuit = [];
+  while (stack.length) {
+    const [u] = stack.at(-1), list = inc.get(u) || [];
+    while (list.length && usedE[list.at(-1)]) list.pop();
+    if (!list.length) { circuit.push(stack.pop()); continue; }
+    const k = list.pop(); usedE[k] = 1; const s = NET.segs[multi[k]];
+    stack.push([s.u === u ? s.v : s.u, k]);
+  }
+  circuit.reverse();
+  const coords = [];
+  let at = start;
+  for (let i = 1; i < circuit.length; i++) {
+    const s = NET.segs[multi[circuit[i][1]]], fwd = s.u === at, p = fwd ? s.pts : [...s.pts].reverse();
+    coords.push(...(coords.length ? p.slice(1) : p)); at = fwd ? s.v : s.u;
+  }
+  const cum = [0]; for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1] + Math.hypot(coords[i][0] - coords[i - 1][0], coords[i][1] - coords[i - 1][1]));
+  const total = cum.at(-1), fresh = req.reduce((t, s) => t + s.len, 0), counting = req.filter((s) => s.counts).reduce((t, s) => t + s.len, 0);
+  return { coords, cum, total, fresh, counting, start: NET.pos.get([...NODE_IDS.keys()][start]), unused: usedE.includes(0) };
+})();
+const PROJ = (() => {
+  const a = HOME_AREA, add = PLAN.req.filter((s) => s.counts && s.area === a.id).reduce((t, s) => t + s.len, 0);
+  const now = a.pct, after = (1 - (a.left - add) / a.total) * 100;
+  return { name: a.name, now: now.toFixed(1), after: after.toFixed(1), add: (after - now).toFixed(1) };
+})();
+const km = (m, d = 1) => (m / 1000).toFixed(d);
+const fmtKm = (m) => (m / 1000).toFixed(2) + " km";
+function routeAt(f) {
+  const { coords, cum, total } = ROUTE, L = f * total; let i = 1;
+  while (i < cum.length - 1 && cum[i] < L) i++;
+  const span = cum[i] - cum[i - 1], k = span > 0 ? clamp((L - cum[i - 1]) / span) : 0;
+  const p = [lerp(coords[i - 1][0], coords[i][0], k), lerp(coords[i - 1][1], coords[i][1], k)];
+  return { p, upto: coords.slice(0, i).concat([p]) };
+}
+
+/* =====================================================================
+   Map rendering: one SVG, camera = translate/scale on the world group.
+   Line widths are in screen pixels (divided by zoom each frame), the way
+   MapLibre keeps the untraveled lines a constant width at every zoom.
+   ===================================================================== */
+const svg = $("#mapSvg");
+svg.innerHTML = `<defs>
+  <filter id="heatBlur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur id="heatStd" stdDeviation="6"/></filter>
+  <filter id="softGlow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur id="glowStd" stdDeviation="4"/></filter>
+</defs>`;
+const world = mk("g", {}, svg);
+const ptsD = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
+const polyD = (pts) => ptsD(pts) + "Z";
+const gLand = mk("g", {}, world);
+mk("rect", { x: -7000, y: -5000, width: 14000, height: 10000, fill: "#14171b" }, gLand);
+for (const f of FORESTS) mk("path", { d: polyD(blobPoly(f)), fill: "#17221b" }, gLand);
+mk("path", { d: polyD(blobPoly(TOWN)), fill: "#1a1e23" }, gLand);
+mk("path", { d: polyD(blobPoly(HAMLET)), fill: "#1a1e23" }, gLand);
+mk("path", { d: polyD(blobPoly(LAKE)), fill: "#142334", stroke: "#1d3550" }, gLand);
+const W = {}; // stroke-width groups: [element, px]
+const lineG = (key, attrs, px) => { const g = mk("g", { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", ...attrs }, world); W[key] = [g, px]; return g; };
+const gBase = lineG("base", { stroke: "#363e48" }, 1.4);
+const byCls = (c) => NET.edges.filter((e) => e.cls === c).map((e) => ptsD(e.pts)).join("");
+mk("path", { d: byCls("road") + byCls("stub") }, gBase);
+mk("path", { d: byCls("street") }, gBase);
+const gPath = lineG("path", { stroke: "#33463a", "stroke-dasharray": "0" }, 1.2);
+mk("path", { d: byCls("path") }, gPath);
+const gMajor = lineG("major", { stroke: "#4e5864" }, 3);
+mk("path", { d: byCls("major") }, gMajor);
+
+// Areas (Wandrer area outlines + faint fill)
+const gAreas = mk("g", { opacity: 0 }, world);
+const areaEls = AREAS.map((a) => {
+  const fill = mk("path", { d: polyD(a.poly), fill: C.area, "fill-opacity": 0.05, stroke: "none" }, gAreas);
+  return { a, fill };
+});
+const gAreaLines = lineG("areaLine", { stroke: C.area, opacity: 0.8 }, 1.1);
+gAreaLines.setAttribute("opacity", 0);
+const areaLineEls = AREAS.map((a) => mk("path", { d: polyD(a.poly) }, gAreaLines));
+
+// Strava heatmap (blue ramp) and CVF road status, both hidden at first
+const gHeat = mk("g", { opacity: 0, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, world);
+const heatBands = [[0.25, "#123a8c", 7], [0.5, "#2f7fff", 3.4], [0.72, "#cfe8ff", 1.6]];
+const heatEls = heatBands.map(([thr, col, px], k) => {
+  const d = NET.segs.filter((s) => s.heat > thr).map((s) => ptsD(s.pts)).join("");
+  const glow = mk("path", { d, stroke: col, opacity: k ? 0.9 : 0.75, filter: k === 0 ? "url(#heatBlur)" : "" }, gHeat);
+  return [glow, px];
+});
+const gCvf = mk("g", { opacity: 0, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, world);
+const cvfEls = [["stat", 3.2], ["komm", 2.2], ["pfv", 2.2], ["pvej", 2]].map(([k, px]) => {
+  const solid = NET.segs.filter((s) => s.cvf === k && s.cls !== "path").map((s) => ptsD(s.pts)).join("");
+  const sti = NET.segs.filter((s) => s.cvf === k && s.cls === "path").map((s) => ptsD(s.pts)).join("");
+  return [mk("path", { d: solid, stroke: C[k] }, gCvf), mk("path", { d: sti, stroke: C[k], "stroke-dasharray": "1 1" }, gCvf), px];
+});
+
+// Untraveled roads: one path per Segment, so they can draw on
+const gUn = lineG("un", {}, 2);
+const unEls = NET.segs.filter((s) => s.untrav).map((s) => {
+  const col = !s.counts ? C.nonc : s.unpaved ? C.unpaved : C.paved;
+  const el = mk("path", { d: ptsD(s.pts), stroke: col, "stroke-opacity": s.counts ? 0.95 : 0.75, pathLength: 1, "stroke-dasharray": "1 1" }, gUn);
+  return { s, el, d0: Math.hypot(s.mid[0] - HOME[0], s.mid[1] - HOME[1]) + hash3(s.id, 3, 9) * 260, last: -1 };
+});
+
+// 🎯 find layer: dark halo under a neon core
+const findD = FIND.segs.map((s) => ptsD(s.pts)).join("");
+const gFindHalo = lineG("findHalo", { stroke: "#0a0f0a", opacity: 0 }, 8);
+mk("path", { d: findD }, gFindHalo);
+const gFind = lineG("find", { stroke: C.neon, opacity: 0 }, 4);
+const findPath = mk("path", { d: findD }, gFind);
+
+// Plan: drawn polygon, reward edges, route, replay
+const gPlanFill = mk("path", { fill: C.draw, "fill-opacity": 0, stroke: "none" }, world);
+const gDraw = lineG("draw", { stroke: C.draw, opacity: 0.95 }, 4);
+const drawPath = mk("path", {}, gDraw);
+const rubber = mk("path", {}, gDraw);
+const gReward = lineG("reward", { stroke: C.reward, opacity: 0 }, 3.4);
+const rewardEls = PLAN.req.map((s) => mk("path", { d: ptsD(s.pts), pathLength: 1, "stroke-dasharray": "1 1" }, gReward));
+const gRoute = lineG("route", { stroke: C.route, opacity: 0.75 }, 5);
+const routePath = mk("path", { d: ptsD(ROUTE.coords), pathLength: 1, "stroke-dasharray": "1 1", "stroke-dashoffset": 1 }, gRoute);
+const gProg = lineG("prog", { stroke: "#fff", opacity: 0.95 }, 4);
+const progPath = mk("path", {}, gProg);
+const gDots = mk("g", {}, world);
+const vtx = PLAN.poly.map(() => mk("circle", { fill: C.draw, stroke: "#fff" }, gDots));
+const startDot = mk("circle", { fill: C.start, stroke: C.start }, gDots);
+const scrubDot = mk("circle", { fill: C.route, stroke: "#fff" }, gDots);
+
+/* =====================================================================
+   Panels: RoadScout's markup, one card per scene
+   ===================================================================== */
+const panels = $("#panels");
+const card = (id, html) => { const d = document.createElement("div"); d.className = "panel"; d.id = id; d.innerHTML = html; panels.appendChild(d); return d; };
+const cb = (on, id = "") => `<span class="cb${on ? " on" : ""}" ${id ? `id="${id}"` : ""}></span>`;
+const visibleAreas = AREAS.filter((a) => a.total > 0).sort((a, b) => b.pct - a.pct);
+const listAreas = [HOME_AREA, ...visibleAreas.filter((a) => a !== HOME_AREA && Math.hypot(a.c[0] - TOWN.x, a.c[1] - TOWN.y) < 3600)].slice(0, 5).sort((a, b) => b.pct - a.pct);
+const miss = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m");
+
+card("p1", `
+  <div class="panel-head"><h1>🏃 RoadScout</h1><div class="btn gear">⚙</div></div>
+  <p class="tagline">Find the roads you haven't run yet and plan routes to cover them.</p>
+  <h2>Layers</h2>
+  <div class="row">${cb(true)}<label>Untraveled roads (foot)</label><span class="pill ok">ready</span></div>
+  <div class="row" style="padding-left:22px; font-size:12px; color:var(--muted)">
+    <span class="legend-line" style="border-color:#ff5a3c"></span>paved
+    <span class="legend-line" style="border-color:#ffd23c; margin-left:10px"></span>unpaved
+    <span class="legend-line" style="border-color:#a06dff; margin-left:10px"></span>no&nbsp;pts
+  </div>
+  <div class="row">${cb(false, "cbAreas")}<label>Wandrer areas</label><span class="pill ok">ready</span></div>
+  <div class="row">${cb(false)}<label>Strava heatmap</label><span class="pill ok">ready</span></div>`);
+
+card("p2", `
+  <h2>Layers</h2>
+  <div class="row">${cb(true)}<label>Untraveled roads (foot)</label><span class="pill ok">ready</span></div>
+  <div class="row">${cb(true)}<label>Wandrer areas</label><span class="pill ok">ready</span></div>
+  <div class="arealist">
+    ${listAreas.map((a, i) => `<div class="area-row" data-i="${i}">
+      <span class="area-name">${a.name}</span>
+      <span class="area-miss">${miss(a.left)}</span>
+      <span class="area-pct" style="color:${a.pct >= 90 ? "#36b37e" : "#ff5a3c"}" data-pct="${a.pct}">0.0%</span>
+      <span class="area-btn" ${a === HOME_AREA ? 'id="target"' : ""}>🎯</span><span class="area-btn" ${a === HOME_AREA ? 'id="torch"' : ""}>🔦</span><span class="area-btn">🔍</span>
+    </div>`).join("")}
+    <div class="hint" id="findMsg" style="opacity:0">${HOME_AREA.name}: untraveled 1/${FIND.clusters.length} — 🎯 again for next</div>
+  </div>`);
+
+card("p3", `
+  <h2>Plan a route</h2>
+  <div class="seg"><div>✏️ Manual</div><div class="active">🗺️ Plan</div></div>
+  <div style="margin-top:6px">
+    <div class="btnrow"><div class="btn" id="bDraw" style="flex:2">✏️ Draw</div><div class="btn">Clear</div></div>
+    <p class="hint" id="planHint">Draw an area to auto-plan a route over its untraveled roads.</p>
+    <div class="row" style="padding-left:2px">${cb(true)}<label style="font-size:12px">Include non-counting paths</label></div>
+    <div id="planCtl" style="opacity:0">
+      <p class="hint"><b>${km(PLAN.req.reduce((t, s) => t + s.len, 0))} km</b> untraveled${ROUTE.counting < ROUTE.fresh ? ` (${km(ROUTE.counting)} km counts)` : ""} · ${PLAN.req.length} segments · ${PLAN.components} cluster(s)</p>
+      <div class="btnrow" style="margin-top:4px"><div class="btn" id="bStart">📍 Start</div><div class="btn">🏁 End</div></div>
+      <div class="row" style="margin-top:8px"><span style="flex:1">Distance</span><span class="stat" id="budget">5.0 km</span></div>
+      <div class="range"><div class="track"></div><div class="fillr" id="bFill"></div><div class="thumb" id="bThumb"></div></div>
+      <div class="btn primary" id="bGen" style="margin-top:8px">Generate route</div>
+      <div id="routeOut" style="opacity:0">
+        <p class="row" style="flex-wrap:wrap; gap:4px 10px; margin-top:8px">
+          <span class="stat"><b>${km(ROUTE.total)} km</b> total</span>
+          <span class="stat">${km(ROUTE.fresh)} km new</span>
+          ${ROUTE.counting < ROUTE.fresh ? `<span class="stat">${km(ROUTE.counting)} km counts</span>` : ""}
+          <span class="stat">${Math.round((ROUTE.fresh / ROUTE.total) * 100)}% new</span>
+          <span class="stat">${PLAN.req.length}/${PLAN.req.length} segs</span>
+        </p>
+        <p class="hint area-proj">${PROJ.name}: <span class="stat">${PROJ.now}%</span> → <b class="stat">${PROJ.after}%</b> <span class="stat">(+${PROJ.add}%)</span></p>
+        <div class="row" style="gap:8px; margin-top:8px">
+          <div class="btn" id="bPlay" style="flex:none; width:40px">▶</div>
+          <div class="range" style="flex:1; margin:0"><div class="track"></div><div class="fillr" id="sFill"></div><div class="thumb" id="sThumb"></div></div>
+          <span class="stat" id="scrubVal" style="width:62px; text-align:right">0.00 km</span>
+        </div>
+      </div>
+    </div>
+  </div>`);
+
+card("p4", `
+  <h2>Layers</h2>
+  <div class="row">${cb(true)}<label>Untraveled roads (foot)</label><span class="pill ok">ready</span></div>
+  <div class="row">${cb(false, "cbHeat")}<label>Strava heatmap</label><span class="pill ok">ready</span></div>
+  <div class="row" style="padding-left:22px; gap:6px"><div class="sel">run</div><div class="sel">blue</div></div>
+  <div class="row">${cb(false)}<label>Land ownership</label><span class="pill ok">ready</span></div>
+  <div class="row">${cb(false, "cbCvf")}<label>Public/private roads (CVF)</label><span class="pill ok">ready</span></div>
+  <div style="padding-left:22px">
+    <div class="cvf-key" id="cvfKey" style="opacity:0">
+      <div><i style="color:#FF0000"></i><span>Statsvej</span></div>
+      <div><i style="color:#00B800"></i><span>Kommunevej</span></div>
+      <div><i style="color:#306AA4"></i><span>Privat fællesvej</span></div>
+      <div><i style="color:#0099FF"></i><span>Privat vej</span></div>
+    </div>
+  </div>`);
+
+card("p5", `
+  <h2>Plan a route</h2>
+  <p class="row" style="flex-wrap:wrap; gap:4px 10px">
+    <span class="stat"><b>${km(ROUTE.total)} km</b> total</span><span class="stat">${km(ROUTE.fresh)} km new</span>
+    <span class="stat">${Math.round((ROUTE.fresh / ROUTE.total) * 100)}% new</span>
+    <span class="stat">${PLAN.req.length}/${PLAN.req.length} segs</span>
+  </p>
+  <p class="hint area-proj">${PROJ.name}: <span class="stat">${PROJ.now}%</span> → <b class="stat">${PROJ.after}%</b> <span class="stat">(+${PROJ.add}%)</span></p>
+  <div class="row" style="gap:8px; margin-top:8px">
+    <div class="btn" style="flex:none; width:40px">▶</div>
+    <div class="range" style="flex:1; margin:0"><div class="track"></div><div class="fillr" style="width:100%"></div><div class="thumb" style="left:100%"></div></div>
+    <span class="stat" style="width:62px; text-align:right">${fmtKm(ROUTE.total)}</span>
+  </div>
+  <div class="btn" id="bGpx" style="margin-top:6px">⬇ GPX (new-roads route)</div>`);
+$("#dlSize").textContent = `${km(ROUTE.total)} km loop · ${ROUTE.coords.length} points`;
+
+const PANEL_SCALE = 1.5, PANEL_X = 1920 - 300 * PANEL_SCALE - 92, PANEL_Y = 96;
+$$(".panel").forEach((p) => { p.style.left = PANEL_X + "px"; p.style.top = PANEL_Y + "px"; });
+
+/* ---- the lockup mark: RoadScout's app icon ---- */
+$("#mark").innerHTML = `<svg viewBox="0 0 192 192" width="150" height="150">
+  <path d="M62,166 C58,128 70,110 100,94 C132,77 138,52 122,24" fill="none" stroke="#4a535d" stroke-width="36" stroke-linecap="round"/>
+  <path d="M62,166 C58,128 70,110 100,94 C132,77 138,52 122,24" fill="none" stroke="#ff5a3c" stroke-width="6" stroke-dasharray="10 9" stroke-linecap="round"/>
+  <circle cx="62" cy="166" r="10" fill="#e7ecf2"/></svg>`;
+
+/* ---- S1 tabs ---- */
+const TABS = [["wandrer.earth", "#ff5a3c"], ["Strava heatmap", "#2f7fff"], ["Skråfoto", "#9aa6b2"], ["sognkort", "#36b37e"], ["onthegomap", "#00d1ff"]];
+const tabsEl = $("#tabs"), TAB_Y = 520;
+const tabEls = TABS.map(([label, col]) => { const d = document.createElement("div"); d.className = "tab"; d.innerHTML = `<span class="fav" style="background:${col}"></span>${label}<span class="x">×</span>`; tabsEl.appendChild(d); return d; });
+const rsTab = document.createElement("div"); rsTab.className = "tab rs"; rsTab.innerHTML = `<span style="font-size:24px">🏃</span>RoadScout<span class="x">×</span>`; tabsEl.appendChild(rsTab);
+
+/* ---- area labels on the map ---- */
+const labelsEl = $("#labels");
+const areaLabs = AREAS.map((a) => { const d = document.createElement("div"); d.className = "alab"; d.innerHTML = `${a.name.replace(" Sogn", "")}<b style="color:${a.pct >= 90 ? "#36b37e" : "#ff8a70"}">${a.pct.toFixed(1)}%</b>`; labelsEl.appendChild(d); return d; });
+
+/* ---- watch (S6) ---- */
+const wsvg = $("#watch");
+wsvg.innerHTML = `<defs>
+  <radialGradient id="caseG" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#4a4e55"/><stop offset=".45" stop-color="#25282d"/><stop offset="1" stop-color="#0c0d0f"/></radialGradient>
+  <radialGradient id="glassG" cx="30%" cy="18%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="strapG" x1="0" x2="1"><stop offset="0" stop-color="#0b0c0e"/><stop offset=".5" stop-color="#1c1e22"/><stop offset="1" stop-color="#0b0c0e"/></linearGradient>
+  <linearGradient id="strapFade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-470" y2="470">
+    <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <mask id="strapMask" maskUnits="userSpaceOnUse" x="-300" y="-480" width="600" height="960"><rect x="-300" y="-480" width="600" height="960" fill="url(#strapFade)"/></mask>
+</defs>
+<g id="wBody">
+  <g mask="url(#strapMask)">
+    <path d="M-118,-200 L-110,-470 L110,-470 L118,-200 Z" fill="url(#strapG)"/>
+    <path d="M-118,200 L-110,470 L110,470 L118,200 Z" fill="url(#strapG)"/>
+  </g>
+  <circle r="255" fill="url(#caseG)"/><circle r="255" fill="none" stroke="#6a6f78" stroke-opacity=".5" stroke-width="2"/>
+  <circle r="232" fill="#0a0b0d"/><circle r="206" fill="#000"/>
+  <text id="wHead" y="-152" text-anchor="middle" font-family="Inter" font-weight="600" font-size="19" fill="#fff">RoadScout new-roads route</text>
+  <text id="wKm" y="168" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="34" fill="#fff"></text>
+  <circle r="206" fill="url(#glassG)"/>
+</g>
+<path id="wRoute" fill="none" stroke="${C.route}" stroke-linecap="round" stroke-linejoin="round"/>
+<circle id="wStart" r="8" fill="${C.start}" stroke="#000" stroke-width="3"/>`;
+$("#wKm").textContent = `${km(ROUTE.total)} km`;
+
+/* =====================================================================
+   State the timeline animates; sync() draws from it
+   ===================================================================== */
+const S = {
+  mapA: 0, mapR: 0, scrim: 0, dim: 0,
+  cx: 260, cy: 60, z: 0.28, ax: 1128, ay: 580,
+  reveal: -300, areasA: 0, labA: 0, hiA: 0, findA: 0,
+  drawN: 0, rubA: 0, closed: 0, rewardP: 0, rewardA: 0, startA: 0, routeP: 0, routeA: 0.75, scrub: 0, progA: 0,
+  heatA: 0, cvfA: 0, unA: 1, planA: 1, budget: 0, pct: 0,
+  curX: 2100, curY: 700, curA: 0, rip: 0, ripX: 0, ripY: 0,
+  wfly: 0, watchA: 0, wy: 0, chipA: 0, tabsK: 0, tabsA: 0, rsA: 0,
+};
+const camAt = (o) => ({ cx: o.cx, cy: o.cy, z: o.z, ax: o.ax ?? S.ax, ay: o.ay ?? S.ay });
+const toScreen = (p, cam = S) => [(p[0] - cam.cx) * cam.z + cam.ax, (p[1] - cam.cy) * cam.z + cam.ay];
+
+// camera stops, in world metres
+// the gap between the copy (ends ~x 800) and the panel (starts x 1378) is the stage
+const CAM_TOWN = { cx: 420, cy: 60, z: 0.235, ax: 1128 };
+const CAM_AREAS = { cx: 300, cy: 120, z: 0.205, ax: 1110 };
+const fb = FIND.main.bbox, fbW = fb[2] - fb[0], fbH = fb[3] - fb[1];
+const CAM_FIND = { cx: (fb[0] + fb[2]) / 2, cy: (fb[1] + fb[3]) / 2, z: Math.min(520 / (fbW + 140), 640 / (fbH + 140)), ax: 1075 };
+const pb = PLAN.poly.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+const CAM_PLAN = { cx: (pb[0] + pb[2]) / 2, cy: (pb[1] + pb[3]) / 2, z: Math.min(500 / (pb[2] - pb[0]), 680 / (pb[3] - pb[1])), ax: 1075 };
+const CAM_CHECK = { cx: CAM_PLAN.cx - 60, cy: CAM_PLAN.cy + 40, z: CAM_PLAN.z * 0.72, ax: 1090 };
+const CAM_END = { cx: 200, cy: 80, z: 0.19, ax: 960 };
+
+/* ---------- timeline (built once fonts are in, since cursor targets come from layout) ---------- */
+gsap.ticker.lagSmoothing(0);
+const tl = gsap.timeline({ paused: true });
+const TT = {}; // moments that switch panel text and states, read by sync()
+const BMAX = Math.max(3, Math.ceil((ROUTE.fresh / 1000) * 2.5)), B0 = Math.min(10, BMAX);
+function build() {
+const tw = (obj, to, t, d, ease = "power2.inOut") => tl.to(obj, { ...to, duration: d, ease }, t);
+const lines = (el) => $$(".m > span", typeof el === "string" ? $(el) : el);
+function rise(els, t, st = .08, d = .7) { gsap.set(els, { yPercent: 112 }); tl.to(els, { yPercent: 0, duration: d, ease: "power4.out", stagger: st }, t); }
+function sink(els, t, st = .03, d = .42) { tl.to(els, { yPercent: -118, opacity: 0, duration: d, ease: "power3.in", stagger: st }, t); }
+function cardIn(id, t) { gsap.set(id, { opacity: 0, y: 30 }); tl.to(id, { opacity: 1, y: 0, duration: .55, ease: "power3.out" }, t); }
+function cardOut(id, t) { tl.to(id, { opacity: 0, y: -20, duration: .35, ease: "power2.in" }, t); }
+// cursor: glide to a screen point, then click
+function move(x, y, t, d = .45) { tw(S, { curX: x, curY: y }, t, d, "power3.inOut"); }
+function click(x, y, t) {
+  tl.set(S, { ripX: x, ripY: y }, t);
+  tl.fromTo(S, { rip: 0 }, { rip: 1, duration: .45, ease: "power2.out", immediateRender: false }, t);
+}
+// screen position of an element inside a scaled panel card
+function el2screen(sel, fx = .5, fy = .5) {
+  const e = $(sel), p = e.closest(".panel");
+  let x = 0, y = 0, n = e;
+  while (n && n !== p) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+  return [PANEL_X + (x + e.offsetWidth * fx) * PANEL_SCALE, PANEL_Y + (y + e.offsetHeight * fy) * PANEL_SCALE];
+}
+const press = (sel, t) => tl.to(sel, { keyframes: [{ scale: .94, duration: .07 }, { scale: 1, duration: .16 }] }, t);
+
+gsap.set(".panel", { scale: PANEL_SCALE, transformOrigin: "0 0" });
+// sections the app shows with x-show: collapsed until their moment, then grown open.
+// Children keep their layout offsets while clipped, so cursor targets inside stay right.
+const collapse = (sel) => { const e = $(sel); e.style.overflow = "hidden"; const h = e.scrollHeight; e.style.maxHeight = "0px"; return h; };
+const H_ROUTE = collapse("#routeOut"), H_CTL = collapse("#planCtl"), H_FIND = collapse("#findMsg"), H_KEY = collapse("#cvfKey");
+
+// S1 the five tabs, then one map
+rise(lines("#hook"), .2, .1, .8);
+tw(S, { tabsA: 1 }, .35, .5, "power2.out");
+tl.fromTo(tabEls, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .6, ease: "power3.out", stagger: .09 }, .35);
+tw(S, { tabsK: 1 }, 1.75, .6, "power3.in");
+sink(lines("#hook"), 1.9, .03);
+tw(S, { rsA: 1 }, 2.3, .35, "back.out(2)");
+rise(lines("#hook2"), 2.35, .08, .6);
+tw(S, { mapA: 1 }, 2.9, .25, "none");
+tw(S, { mapR: 1 }, 2.9, .95, "power3.inOut");
+tw(S, { rsA: 0 }, 3.05, .3, "power2.in");
+sink(lines("#hook2"), 3.0, .03);
+
+// S2 untraveled roads draw outwards from home
+tl.set(S, { ...CAM_TOWN }, 0);
+tw(S, { z: 0.275, cx: 340 }, 2.9, 5.8, "sine.inOut");
+tw(S, { scrim: 1 }, 3.35, .6, "power1.out");
+tw(S, { reveal: 6400 }, 3.45, 3.2, "power1.in");
+rise(lines("#c2"), 3.75, .08);
+cardIn("#p1", 4.1);
+sink(lines("#c2"), 8.1);
+
+// S3 areas and coverage, then 🎯
+cardOut("#p1", 8.25);
+tw(S, { ...CAM_AREAS }, 8.25, 1.2, "power3.inOut");
+tw(S, { areasA: 1 }, 8.5, .6, "power1.out");
+tw(S, { labA: 1 }, 8.9, .5, "power1.out");
+cardIn("#p2", 8.6);
+tw(S, { pct: 1 }, 8.9, 1.1, "power2.out");
+rise(lines("#c3"), 8.75, .08);
+const [tgx, tgy] = el2screen("#target");
+tl.set(S, { curX: 1460, curY: 860 }, 10.6);
+tw(S, { curA: 1 }, 10.6, .2, "power1.out");
+move(tgx + 4, tgy + 6, 10.65, .6);
+click(tgx, tgy, 11.3);
+press("#target", 11.3);
+tw(S, { hiA: 1, labA: 0 }, 11.4, .4, "power1.out");
+tw(S, { findA: 1 }, 11.45, .35, "power1.out");
+tw("#findMsg", { opacity: 1, maxHeight: H_FIND }, 11.5, .3, "power2.out");
+tw(S, { ...CAM_FIND }, 11.55, 1.25, "power3.inOut");
+tw(S, { curA: 0 }, 11.9, .3, "power1.in");
+sink(lines("#c3"), 13.35);
+
+// S4 Plan: draw the polygon, generate, replay
+cardOut("#p2", 13.45);
+tw(S, { findA: 0, hiA: 0, areasA: 0.35 }, 13.5, .5, "power1.inOut");
+tw(S, { ...CAM_PLAN }, 13.5, .9, "power3.inOut");
+cardIn("#p3", 13.75);
+rise(lines("#c4"), 13.95, .08);
+const [dx, dy] = el2screen("#bDraw");
+tw(S, { curA: 1 }, 14.2, .2);
+move(dx, dy, 14.2, .5);
+click(dx, dy, 14.75); press("#bDraw", 14.75);
+TT.draw = 14.78;
+const VTX_T = PLAN.poly.map((_, k) => 15.15 + k * .3);
+PLAN.poly.forEach((p, k) => {
+  const [sx, sy] = toScreen(p, camAt(CAM_PLAN));
+  move(sx, sy, VTX_T[k] - .26, .26);
+  click(sx, sy, VTX_T[k]);
+  tl.set(S, { drawN: k + 1 }, VTX_T[k]);
+});
+tl.set(S, { rubA: 1 }, VTX_T[0]);
+const [fx, fy] = el2screen("#bDraw");
+move(fx, fy, VTX_T.at(-1) + .12, .4);
+click(fx, fy, VTX_T.at(-1) + .55); press("#bDraw", VTX_T.at(-1) + .55);
+const T_CLOSE = VTX_T.at(-1) + .58;
+tl.set(S, { rubA: 0 }, T_CLOSE);
+tw(S, { closed: 1 }, T_CLOSE, .35, "power2.out");
+TT.close = T_CLOSE;
+tw(S, { rewardA: 1 }, T_CLOSE + .2, .2, "none");
+tw(S, { rewardP: 1 }, T_CLOSE + .2, .6, "power2.out");
+tw("#planCtl", { opacity: 1, maxHeight: H_CTL }, T_CLOSE + .3, .4, "power2.out");
+const T_PIN = T_CLOSE + .75;
+const [bsx, bsy] = el2screen("#bStart");
+move(bsx, bsy, T_PIN - .05, .4);
+click(bsx, bsy, T_PIN + .38); press("#bStart", T_PIN + .38);
+TT.pinOn = T_PIN + .4;
+const [ssx, ssy] = toScreen(ROUTE.start, camAt(CAM_PLAN));
+move(ssx, ssy, T_PIN + .5, .42);
+click(ssx, ssy, T_PIN + .95);
+tw(S, { startA: 1 }, T_PIN + .95, .25, "back.out(3)");
+TT.startSet = T_PIN + .97;
+const T_SLIDE = T_PIN + 1.15;
+const [t0x, t0y] = el2screen("#bThumb");
+const rangeW = $("#bThumb").parentElement.offsetWidth * PANEL_SCALE;
+move(t0x, t0y, T_SLIDE, .35);
+tw(S, { budget: 1 }, T_SLIDE + .4, .55, "power2.inOut");
+tw(S, { curX: t0x + rangeW * .85 }, T_SLIDE + .4, .55, "power2.inOut");
+const T_GEN = T_SLIDE + 1.05;
+const [gx, gy] = el2screen("#bGen");
+move(gx, gy, T_GEN, .38);
+click(gx, gy, T_GEN + .42); press("#bGen", T_GEN + .42);
+TT.gen = T_GEN + .44;
+tw(S, { routeP: 1 }, T_GEN + .75, .9, "power2.inOut");
+tw(S, { rewardA: .55 }, T_GEN + .75, .5, "power1.inOut");
+TT.ready = T_GEN + .8;
+tw("#routeOut", { opacity: 1, maxHeight: H_ROUTE }, T_GEN + .85, .4, "power2.out");
+tw("#planCtl", { maxHeight: H_CTL + H_ROUTE }, T_GEN + .85, .4, "power2.out");
+const T_PLAY = T_GEN + 1.35;
+const [px, py] = el2screen("#bPlay");
+move(px, py, T_PLAY - .3, .4);
+click(px, py, T_PLAY + .15); press("#bPlay", T_PLAY + .15);
+TT.play = T_PLAY + .17;
+tw(S, { curA: 0 }, T_PLAY + .4, .3);
+tw(S, { progA: 1 }, T_PLAY + .2, .1, "none");
+tw(S, { scrub: 1 }, T_PLAY + .2, 2.5, "sine.inOut");
+TT.playEnd = T_PLAY + 2.72;
+const T_S4END = T_PLAY + 2.95;
+sink(lines("#c4"), T_S4END - .2);
+
+// S5 check: Strava heatmap, then CVF road status
+cardOut("#p3", T_S4END - .1);
+tw(S, { ...CAM_CHECK }, T_S4END, 1.0, "power3.inOut");
+tw(S, { progA: 0, rewardA: 0, startA: 0, closed: 0, drawN: 0, routeA: 0.35 }, T_S4END, .5, "power1.inOut");
+cardIn("#p4", T_S4END + .1);
+rise(lines("#c5"), T_S4END + .25, .08);
+const [hx, hy] = el2screen("#cbHeat");
+tw(S, { curA: 1 }, T_S4END + .3, .2);
+move(hx, hy, T_S4END + .3, .45);
+click(hx, hy, T_S4END + .8);
+TT.heat = T_S4END + .82;
+tw(S, { heatA: 1, unA: .55 }, T_S4END + .85, .5, "power1.out");
+const [vx, vy] = el2screen("#cbCvf");
+move(vx, vy, T_S4END + 1.55, .4);
+click(vx, vy, T_S4END + 2.0);
+TT.cvf = T_S4END + 2.02;
+tw("#cvfKey", { opacity: 1, maxHeight: H_KEY }, T_S4END + 2.05, .35, "power2.out");
+tw(S, { cvfA: 1, heatA: 0, unA: .25 }, T_S4END + 2.05, .45, "power1.out");
+tw(S, { curA: 0 }, T_S4END + 2.4, .3);
+const T_S5END = T_S4END + 3.7;
+sink(lines("#c5"), T_S5END - .25);
+
+// S6 GPX, onto the watch
+cardOut("#p4", T_S5END - .15);
+tw(S, { cvfA: 0, unA: 1, routeA: .75, ...CAM_PLAN, cx: CAM_PLAN.cx + 40 }, T_S5END - .1, .7, "power2.inOut");
+cardIn("#p5", T_S5END + .05);
+rise(lines("#c6"), T_S5END + .2, .08);
+const [gpx, gpy] = el2screen("#bGpx");
+tw(S, { curA: 1 }, T_S5END + .2, .2);
+move(gpx, gpy, T_S5END + .2, .45);
+click(gpx, gpy, T_S5END + .7); press("#bGpx", T_S5END + .7);
+// the download lands beside the button, the way Chrome shows a finished download
+const chip = $("#dlChip"), chipX = PANEL_X - chip.offsetWidth - 30, chipY = gpy - chip.offsetHeight / 2;
+gsap.set(chip, { opacity: 0, x: chipX + 60, y: chipY });
+tl.to(chip, { opacity: 1, x: chipX, duration: .45, ease: "power3.out" }, T_S5END + .78);
+tw(S, { curA: 0 }, T_S5END + 1.0, .3);
+const T_FLY = T_S5END + 1.15;
+tw(S, { dim: .78 }, T_FLY, .6, "power1.inOut");
+tw(S, { wfly: 1 }, T_FLY, 1.0, "power3.inOut");
+tw(S, { watchA: 1 }, T_FLY + .2, .6, "power2.out");
+tl.to("#dlChip", { opacity: 0, x: chipX - 30, duration: .3, ease: "power2.in" }, T_FLY + .05);
+const T_S6END = T_FLY + 2.1;
+sink(lines("#c6"), T_S6END - .3);
+cardOut("#p5", T_S6END - .25);
+
+// S7 lockup over the whole map, then back to black for the loop
+tw(S, { watchA: 0, wy: 1 }, T_S6END - .2, .55, "power3.in");
+tl.set(S, { ...CAM_END, z: CAM_END.z * 1.25, ax: 960, ay: 540, routeA: 0 }, T_S6END + .1);
+tw(S, { z: CAM_END.z }, T_S6END + .1, DURATION - T_S6END, "sine.out");
+tw(S, { dim: .62, scrim: 0 }, T_S6END - .2, .5, "power1.inOut");
+gsap.set("#mark", { opacity: 0, scale: .5, y: 30 });
+tl.to("#mark", { opacity: 1, scale: 1, y: 0, duration: .6, ease: "back.out(2)" }, T_S6END + .35);
+rise(lines("#lockup"), T_S6END + .5, .14);
+tw("#lockup", { opacity: 0, scale: .985 }, DURATION - .75, .6, "power2.in");
+tw(S, { mapA: 0 }, DURATION - .75, .65, "power1.in");
+
+}
+
+/* ---------- per-frame drawing ---------- */
+const H = {
+  idle: "Draw an area to auto-plan a route over its untraveled roads.",
+  draw: "Click to add corners; click Finish (or double-click) to close.",
+  find: "Finding untraveled roads…",
+  drag: "Drag the corners to resize. Set a start (+ optional end), then Generate.",
+  pin: "Click the map to set the start point.",
+  loop: "Start set (loop). Add an end, or Generate.",
+  gen: "Planning route…",
+  ready: "Route ready — replay it, download GPX, or adjust the distance.",
+};
+const setText = (sel, s) => { const e = $(sel); if (e.textContent !== s) e.textContent = s; };
+function panelStates(t) {
+  setText("#planHint", t < TT.draw ? H.idle : t < TT.close ? H.draw : t < TT.close + .3 ? H.find : t < TT.pinOn ? H.drag
+    : t < TT.startSet ? H.pin : t < TT.gen ? H.loop : t < TT.ready ? H.gen : H.ready);
+  setText("#bDraw", t >= TT.draw && t < TT.close ? "✓ Finish" : "✏️ Draw");
+  $("#bStart").classList.toggle("active", t >= TT.pinOn && t < TT.startSet);
+  setText("#bPlay", t >= TT.play && t < TT.playEnd ? "⏸" : "▶");
+  $("#cbHeat").classList.toggle("on", t >= TT.heat);
+  $("#cbCvf").classList.toggle("on", t >= TT.cvf);
+}
+const setW = (z) => { for (const k in W) W[k][0].setAttribute("stroke-width", W[k][1] / z); };
+function sync(t) {
+  const z = S.z;
+  // camera
+  world.setAttribute("transform", `translate(${S.ax} ${S.ay}) scale(${z}) translate(${-S.cx} ${-S.cy})`);
+  setW(z);
+  W.un[1] = 2.3 + 1.5 * clamp((z - 0.25) / 0.9);
+  W.un[0].setAttribute("stroke-width", W.un[1] / z);
+  gPath.setAttribute("stroke-dasharray", `${3 / z} ${3 / z}`);
+  const m = $("#map");
+  m.style.opacity = S.mapA;
+  const R = S.mapR >= .999 ? 3000 : S.mapR * 1250;
+  m.style.clipPath = S.mapR >= .999 ? "none" : `circle(${R}px at 960px ${TAB_Y + 35}px)`;
+  $("#scrim").style.opacity = S.scrim;
+  $("#dim").style.opacity = S.dim;
+
+  // untraveled roads
+  W.un[0].setAttribute("opacity", S.unA);
+  for (const u of unEls) {
+    const p = smooth((S.reveal - u.d0) / 520);
+    const key = Math.round(p * 400);
+    if (key === u.last) continue;
+    u.last = key;
+    u.el.setAttribute("stroke-dashoffset", 1 - p);
+    u.el.setAttribute("visibility", p > 0.002 ? "visible" : "hidden");
+  }
+
+  // areas
+  gAreas.setAttribute("opacity", S.areasA);
+  gAreaLines.setAttribute("opacity", S.areasA);
+  areaEls.forEach(({ a, fill }, i) => {
+    const sel = a === HOME_AREA, h = S.hiA;
+    fill.setAttribute("fill-opacity", sel ? lerp(.05, .12, h) : lerp(.05, 0, h));
+    const ln = areaLineEls[i];
+    ln.setAttribute("stroke", sel && h > .5 ? "#ffffff" : C.area);
+    ln.setAttribute("opacity", sel ? lerp(.8, 1, h) : lerp(.8, .25, h));
+    ln.setAttribute("stroke-width", (sel ? lerp(.75, 2, h) : lerp(.75, .5, h)) * 1.4 / z);
+  });
+  areaLabs.forEach((el, i) => {
+    const [x, y] = toScreen(AREAS[i].c);
+    el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    el.style.opacity = S.labA * S.areasA;
+  });
+
+  // 🎯 find layer
+  W.find[0].setAttribute("opacity", S.findA);
+  W.findHalo[0].setAttribute("opacity", S.findA * .45);
+
+  // area list numbers count up
+  $$("#p2 .area-pct").forEach((e) => { e.textContent = (+e.dataset.pct * smooth(S.pct)).toFixed(1) + "%"; });
+  $("#torch").classList.toggle("active", S.hiA > .5);
+
+  // Plan: polygon being drawn, then closed
+  const n = S.drawN, poly = PLAN.poly.slice(0, n);
+  gDraw.setAttribute("stroke-dasharray", `${8 / z} ${5 / z}`);
+  drawPath.setAttribute("d", n ? ptsD(S.closed > 0 ? PLAN.poly.concat([PLAN.poly[0]]) : poly) : "");
+  gPlanFill.setAttribute("d", polyD(PLAN.poly));
+  gPlanFill.setAttribute("fill-opacity", .12 * S.closed);
+  if (n && S.rubA > 0) {
+    const cur = [(S.curX - S.ax) / z + S.cx, (S.curY - S.ay) / z + S.cy];
+    rubber.setAttribute("d", ptsD([PLAN.poly[n - 1], cur]));
+  } else rubber.setAttribute("d", "");
+  vtx.forEach((c, k) => {
+    const on = k < n && S.closed > 0;
+    c.setAttribute("cx", PLAN.poly[k][0]); c.setAttribute("cy", PLAN.poly[k][1]);
+    c.setAttribute("r", (on ? 7 * S.closed : k < n ? 4 : 0) / z);
+    c.setAttribute("stroke-width", 2 / z);
+    c.setAttribute("opacity", k < n ? 1 : 0);
+  });
+  W.reward[0].setAttribute("opacity", S.rewardA * .85);
+  rewardEls.forEach((e) => e.setAttribute("stroke-dashoffset", 1 - S.rewardP));
+  startDot.setAttribute("cx", ROUTE.start[0]); startDot.setAttribute("cy", ROUTE.start[1]);
+  startDot.setAttribute("r", 7 * S.startA / z); startDot.setAttribute("stroke-width", 2 / z);
+  startDot.setAttribute("opacity", S.startA > 0.01 ? 1 : 0);
+  routePath.setAttribute("stroke-dashoffset", 1 - S.routeP);
+  W.route[0].setAttribute("opacity", S.routeP > 0 ? S.routeA : 0);
+  if (S.progA > 0 && ROUTE.coords.length > 1) {
+    const { p, upto } = routeAt(S.scrub);
+    progPath.setAttribute("d", ptsD(upto));
+    scrubDot.setAttribute("cx", p[0]); scrubDot.setAttribute("cy", p[1]);
+    scrubDot.setAttribute("r", 7 / z); scrubDot.setAttribute("stroke-width", 3 / z);
+  } else progPath.setAttribute("d", "");
+  W.prog[0].setAttribute("opacity", S.progA * .95);
+  scrubDot.setAttribute("opacity", S.progA);
+  $("#scrubVal").textContent = fmtKm(S.scrub * ROUTE.total);
+  const sp = S.scrub * 100;
+  $("#sFill").style.width = sp + "%"; $("#sThumb").style.left = sp + "%";
+  // <input type=range min=1 step=0.5 max=BMAX>; the top of the slider is "Everything" (cover-all)
+  const bv = Math.round(lerp(B0, BMAX, S.budget) * 2) / 2, bp = (bv - 1) / (BMAX - 1);
+  $("#bFill").style.width = bp * 100 + "%"; $("#bThumb").style.left = bp * 100 + "%";
+  setText("#budget", bv >= BMAX ? "Everything" : bv.toFixed(1) + " km");
+  $("#bGen").classList.toggle("off", S.startA < .5);
+  panelStates(t);
+
+  // Strava heat and CVF
+  gHeat.setAttribute("opacity", S.heatA);
+  $("#heatStd").setAttribute("stdDeviation", 5 / z);
+  heatEls.forEach(([el, px]) => el.setAttribute("stroke-width", px / z));
+  gCvf.setAttribute("opacity", S.cvfA);
+  cvfEls.forEach(([a, b, px]) => { a.setAttribute("stroke-width", px / z); b.setAttribute("stroke-width", px / z); b.setAttribute("stroke-dasharray", `${5 / z} ${4 / z}`); });
+
+  // S1 tabs
+  tabsEl.style.opacity = S.tabsA;
+  const widths = tabEls.map((e) => e.offsetWidth), gap = 18, total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
+  let x = 960 - total / 2;
+  const k = S.tabsK;
+  tabEls.forEach((e, i) => {
+    const tx = x, cxTab = tx + widths[i] / 2; x += widths[i] + gap;
+    const nx = lerp(cxTab, 960, k) - widths[i] / 2;
+    e.style.left = nx + "px"; e.style.top = TAB_Y + "px";
+    e.style.transform = `scale(${lerp(1, .6, k)}) rotate(${lerp(0, (i - 2) * 4, k)}deg)`;
+    e.style.visibility = k > .98 ? "hidden" : "visible";
+  });
+  rsTab.style.left = 960 - rsTab.offsetWidth / 2 + "px"; rsTab.style.top = TAB_Y + "px";
+  rsTab.style.opacity = S.rsA > 0 ? Math.min(1, S.rsA * 1.5) : 0;
+  rsTab.style.transform = `scale(${lerp(.6, 1, clamp(S.rsA))})`;
+  rsTab.style.visibility = t > 1 ? "visible" : "hidden";
+
+  // cursor + click ripple
+  const cur = $("#cursor");
+  cur.style.transform = `translate(${S.curX - 3}px, ${S.curY - 2}px) scale(${1 - .12 * Math.sin(Math.PI * clamp(S.rip * 3))})`;
+  cur.style.opacity = S.curA;
+  const rp = $("#ripple");
+  rp.style.transform = `translate(${S.ripX}px, ${S.ripY}px) scale(${.25 + S.rip * .9})`;
+  rp.style.opacity = S.rip > 0 && S.rip < 1 ? (1 - S.rip) * .85 * Math.max(S.curA, .6) : 0;
+
+  // route flies onto the watch
+  const wR = $("#wRoute"), wS = $("#wStart"), body = $("#wBody");
+  const WC = [1110, 560 + S.wy * 900];
+  body.setAttribute("transform", `translate(${WC[0]} ${WC[1] + (1 - S.watchA) * 60})`);
+  body.setAttribute("opacity", S.watchA);
+  if (S.wfly > 0 && S.wfly < 2) {
+    const cam = camAt(CAM_PLAN.cx ? { ...CAM_PLAN, cx: CAM_PLAN.cx + 40 } : CAM_PLAN);
+    const bx = ROUTE_BOX, sc = Math.min(270 / (bx[2] - bx[0]), 250 / (bx[3] - bx[1]));
+    const tw_ = (p) => [WC[0] + (p[0] - (bx[0] + bx[2]) / 2) * sc, WC[1] + (p[1] - (bx[1] + bx[3]) / 2) * sc + 4];
+    const e = smooth(S.wfly);
+    const pts = ROUTE.coords.map((p) => { const a = toScreen(p, cam), b = tw_(p); return [lerp(a[0], b[0], e), lerp(a[1], b[1], e)]; });
+    wR.setAttribute("d", ptsD(pts)); wR.setAttribute("stroke-width", lerp(5, 5, e)); wR.setAttribute("opacity", S.wy > 0 ? 1 - S.wy * 2 : 1);
+    const st = (() => { const a = toScreen(ROUTE.start, cam), b = tw_(ROUTE.start); return [lerp(a[0], b[0], e), lerp(a[1], b[1], e)]; })();
+    wS.setAttribute("cx", st[0]); wS.setAttribute("cy", st[1]); wS.setAttribute("opacity", wR.getAttribute("opacity"));
+    W.route[0].setAttribute("opacity", 0);
+  } else { wR.setAttribute("d", ""); wS.setAttribute("opacity", 0); }
+}
+const ROUTE_BOX = ROUTE.coords.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+
+window.DURATION = DURATION;
+window.POSTER = POSTER;
+window.STATS = { segs: NET.segs.length, edges: NET.edges.length, untrav: unEls.length, req: PLAN.req.length, route: ROUTE, areas: AREAS.map((a) => [a.name, a.pct.toFixed(1), Math.round(a.left)]), find: FIND.clusters.map((c) => [Math.round(c.length), c.segs.length]), findBox: FIND.main.bbox.map(Math.round), planC: PLAN_C, proj: PROJ };
+window.seek = (t) => { tl.time(Math.min(t, DURATION - 1e-4), false); sync(t); };
+if (q.has("map")) {
+  Object.assign(S, { mapA: 1, mapR: 1, reveal: 1e5, areasA: 1, labA: 1, cx: 0, cy: 0, z: 0.2, ax: 960, ay: 540, drawN: 6, closed: 1, rewardA: 1, rewardP: 1, routeP: 1, routeA: .75, startA: 1 });
+  window.seek = () => sync(0);
+}
+Promise.all([document.fonts.load('800 40px "Archivo"'), document.fonts.load('600 40px "Inter"'), document.fonts.load('700 40px "JetBrains Mono"'), document.fonts.load('500 40px "JetBrains Mono"')])
+  .then(() => document.fonts.ready).then(() => {
+    build();
+    seek(+q.get("t") || 0);
+    if (q.has("play")) {
+      const fit = () => { $("#stage").style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }; fit(); onresize = fit;
+      const t0 = performance.now() - (+q.get("t") || 0) * 1000;
+      (function loop() { seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); })();
+    }
+    window.READY = true;
+  });
+</script>
+</body>
+</html>
