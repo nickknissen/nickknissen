@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>astridOS still</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  /* The start page as it opens in a new Edge tab. Colours, fonts, borders,
+     offset shadows, wording and game names come from the app (astrid.css,
+     index.html, apps_registry.py), squared off to the stills' house style.
+     Every piece of content is a placeholder: the real page shows a real
+     child's name, timetable and tasks, and none of that belongs here.
+     Emoji render from the system's Noto Color Emoji. */
+  @font-face { font-family: "Fredoka"; src: url(assets/fredoka-latin-600-normal.woff2) format("woff2"); font-weight: 600; }
+  @font-face { font-family: "Fredoka"; src: url(assets/fredoka-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+  @font-face { font-family: "Nunito"; src: url(assets/nunito-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+  @font-face { font-family: "Nunito"; src: url(assets/nunito-latin-800-normal.woff2) format("woff2"); font-weight: 800; }
+
+  :root { --sky: #EAF4FB; --card: #FFFFFF; --ink: #2B3A55; --ink-soft: #6B7A99; --sun: #FFB703; --coral: #FF6B6B; --teal: #2EC4B6; --lilla: #9B8CFF; --line: #DCE9F4; }
+  body {
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 4% 4%, rgba(255, 183, 3, 0.16) 0 120px, transparent 121px),
+      radial-gradient(circle at 30% 98%, rgba(46, 196, 182, 0.14) 0 170px, transparent 171px),
+      radial-gradient(circle at 97% 6%, rgba(155, 140, 255, 0.14) 0 130px, transparent 131px),
+      var(--sky);
+  }
+  .lockup { width: 330px; }
+  .kicker { color: #3a8f86; }
+  .title { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 60px; letter-spacing: -0.01em; }
+  .title span { color: var(--coral); }
+  .rule { background: var(--sun); }
+  .tagline { color: #3b4a66; }
+  .tagline em { font-style: normal; color: #1f9e93; }
+
+  /* Edge, new tab. */
+  .win { position: absolute; left: 410px; top: 22px; width: 506px; height: 556px; background: var(--sky); border: 1px solid rgba(43, 58, 85, 0.14); box-shadow: 0 18px 50px rgba(43, 58, 85, 0.16); overflow: hidden; font-family: "Nunito", sans-serif; }
+  .tabs { height: 34px; background: #dfe7f0; display: flex; align-items: flex-end; padding: 0 10px; gap: 6px; }
+  .tab { height: 28px; width: 170px; background: #f7fafc; display: flex; align-items: center; gap: 7px; padding: 0 10px; font: 600 11.5px/1 "Inter"; color: #2b3a55; }
+  .tab .x { margin-left: auto; color: #8090a8; font-size: 12px; }
+  .tab .fav { font-size: 12px; }
+  .plus { height: 28px; display: grid; place-items: center; padding: 0 6px; color: #6b7a99; font: 500 16px/1 "Inter"; }
+  .bar { height: 36px; background: #f7fafc; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-bottom: 1px solid #dfe7f0; }
+  .bar .nav { color: #8a97ad; font: 600 14px/1 "Inter"; letter-spacing: 6px; }
+  .bar .url { flex: 1; height: 24px; background: #eef2f7; display: flex; align-items: center; padding: 0 10px; font: 500 11.5px/1 "Inter"; color: #8a97ad; }
+
+  .page { padding: 14px 20px; position: relative;
+    background-image: radial-gradient(circle at 12% 8%, rgba(255, 183, 3, 0.14) 0 90px, transparent 91px), radial-gradient(circle at 92% 92%, rgba(46, 196, 182, 0.12) 0 110px, transparent 111px); }
+  header { display: flex; align-items: flex-end; justify-content: space-between; }
+  h1 { font: 700 28px/1.1 "Fredoka", sans-serif; }
+  .date { color: var(--ink-soft); font-weight: 700; font-size: 12.5px; margin-top: 3px; }
+  .clock { font: 600 22px/1 "Fredoka", sans-serif; background: var(--card); border: 3px solid var(--line); padding: 7px 14px; box-shadow: 0 4px 0 var(--line); }
+  .days { display: flex; gap: 6px; margin: 11px 0 11px; }
+  .day { font: 600 12px/1 "Fredoka", sans-serif; padding: 7px 11px; background: var(--card); border: 2px solid var(--line); color: var(--ink-soft); }
+  .day.sel { background: var(--sun); border-color: var(--sun); color: #5A3E00; transform: translateY(-3px) rotate(-2deg); box-shadow: 0 4px 0 rgba(90, 62, 0, 0.25); }
+  .day.sel::after { content: "•"; margin-left: 4px; color: var(--coral); }
+  .msg { background: #FFF3D6; border: 3px dashed var(--sun); padding: 7px 12px; font-weight: 700; font-size: 12.5px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; }
+  .card { background: var(--card); border: 3px solid var(--line); box-shadow: 0 5px 0 var(--line); padding: 12px 12px 10px; }
+  .card h2 { font: 600 15px/1 "Fredoka", sans-serif; margin-bottom: 9px; }
+  .time { display: flex; align-items: center; gap: 8px; padding: 4px 6px; margin-bottom: 2px; }
+  .time.now { background: #FFF3D6; outline: 2px solid var(--sun); }
+  .tv { font: 600 11px/1 "Fredoka", sans-serif; color: var(--ink-soft); min-width: 32px; }
+  .chip { font-weight: 800; font-size: 11.5px; padding: 4px 9px; color: #fff; }
+  .note { margin-left: auto; font-size: 10.5px; font-weight: 700; color: var(--coral); }
+  .nu { margin-left: auto; font-size: 9.5px; font-weight: 800; background: var(--sun); color: #5A3E00; padding: 2px 6px; }
+  .pickup { display: flex; align-items: center; gap: 7px; margin-top: 6px; padding: 8px 6px 2px; border-top: 3px dashed var(--line); font-weight: 700; font-size: 12px; }
+  .pt { font: 600 11.5px/1 "Fredoka", sans-serif; background: var(--teal); color: #fff; padding: 4px 8px; }
+  .task { display: flex; align-items: center; gap: 9px; padding: 6px 4px; font-weight: 700; font-size: 12.5px; }
+  .box { width: 20px; height: 20px; border: 3px solid var(--teal); display: grid; place-items: center; color: #fff; font-size: 11px; flex: none; }
+  .task.done .box { background: var(--teal); transform: rotate(-6deg) scale(1.05); }
+  .task.done .text { text-decoration: line-through; color: var(--ink-soft); }
+  .fav-top { font: 600 15px/1 "Fredoka", sans-serif; margin: 16px 0 9px; }
+  .links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+  .link { background: var(--card); border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line); padding: 9px 4px 8px; text-align: center; font-weight: 800; font-size: 11.5px; }
+  .link .e { display: block; font-size: 22px; line-height: 26px; margin-bottom: 3px; }
+  .link.lift { transform: translateY(-4px) rotate(-1deg); box-shadow: 0 8px 0 var(--line); }
+</style>
+</head>
+<body>
+  <div class="lockup">
+    <div class="kicker">Family homepage · Aula sync</div>
+    <div class="title">astrid<span>OS</span></div>
+    <div class="rule"></div>
+    <div class="tagline">School day, to-dos and games,<br><em>in every new tab.</em></div>
+  </div>
+
+  <div class="win">
+    <div class="tabs"><div class="tab"><span class="fav">⭐</span>Startside<span class="x">✕</span></div><div class="plus">+</div></div>
+    <div class="bar"><span class="nav">←→↻</span><span class="url">Søg eller angiv webadresse</span></div>
+    <div class="page">
+      <header>
+        <div>
+          <h1>Godmorgen! ☀️</h1>
+          <div class="date">Onsdag 11. november 📅</div>
+        </div>
+        <div class="clock">08:12</div>
+      </header>
+      <div class="days"><span class="day">Mandag</span><span class="day">Tirsdag</span><span class="day sel">Onsdag</span><span class="day">Torsdag</span><span class="day">Fredag</span></div>
+      <div class="msg">💌 Husk madpakke og gymnastiktøj i dag!</div>
+      <div class="grid">
+        <section class="card">
+          <h2>📅 Dagens skema</h2>
+          <div class="time now"><span class="tv">08:00</span><span class="chip" style="background:#FF6B6B">Dansk</span><span class="nu">NU</span></div>
+          <div class="time"><span class="tv">08:50</span><span class="chip" style="background:#3FA7D6">Matematik</span></div>
+          <div class="time"><span class="tv">10:50</span><span class="chip" style="background:#F4845F">Idræt</span><span class="note">Husk tøj</span></div>
+          <div class="pickup"><span>🚗</span><span class="pt">14:00</span><span>Far henter dig</span></div>
+        </section>
+        <section class="card">
+          <h2>✅ Huskeliste</h2>
+          <div class="task done"><span class="box">✓</span><span class="text">Pak skoletasken</span></div>
+          <div class="task done"><span class="box">✓</span><span class="text">Børst tænder</span></div>
+          <div class="task"><span class="box"></span><span class="text">Læs i 20 minutter</span></div>
+          <div class="task"><span class="box"></span><span class="text">Øv tabeller</span></div>
+        </section>
+      </div>
+      <div class="fav-top">⭐ Mine favoritter</div>
+      <div class="links">
+        <div class="link"><span class="e">🧩</span>Sudoku</div>
+        <div class="link lift"><span class="e">🌍</span>Flag-quiz</div>
+        <div class="link"><span class="e">⌨️</span>Tastatur-træner</div>
+        <div class="link"><span class="e">🤖</span>Kodespil</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
