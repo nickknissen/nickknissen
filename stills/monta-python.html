@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>monta-python still</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="monta.css">
+<style>
+  /* The client in use: list charge points and read the wallet. The method
+     and field names match src/monta/client.py and models.py. */
+  .title { font-size: 50px; }
+  .editor { position: absolute; left: 432px; top: 50%; transform: translateY(-50%); width: 480px; }
+  .tab { display: inline-flex; align-items: center; gap: 8px; font: 500 12px/1 "JetBrains Mono"; color: var(--ink); background: var(--panel); padding: 9px 14px; border: 1px solid var(--line); border-bottom: 0; }
+  .tab::before { content: ""; width: 8px; height: 8px; background: #e0a800; }
+  pre { font: 500 12px/1.72 "JetBrains Mono", monospace; color: #24342e; }
+  .code { background: var(--panel); border: 1px solid var(--line); padding: 16px 18px 16px 0; box-shadow: var(--shadow); }
+  .code pre { counter-reset: ln; }
+  .ln { display: block; padding-left: 50px; position: relative; }
+  .ln::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: 32px; text-align: right; color: #a9bcb4; }
+  .k { color: #c2255c; } .f { color: #1c6dd0; } .n { color: #b35c00; }
+  .term { margin-top: 12px; margin-left: 40px; background: #f1f7f4; border: 1px solid var(--line); padding: 14px 18px; box-shadow: var(--shadow); }
+  .term pre { color: #3d4f48; line-height: 1.7; }
+  .term .pr { color: var(--mint); font-weight: 700; }
+  .term .busy { color: var(--mint); font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="lockup">
+    <div class="kicker">Async Python client</div>
+    <div class="title">monta-python</div>
+    <div class="rule"></div>
+    <div class="tagline">Monta's EV charging API,<br>from <em>Python.</em></div>
+  </div>
+
+  <div class="editor">
+    <div class="tab">charge.py</div>
+    <div class="code"><pre><span class="ln"><span class="k">import</span> asyncio, aiohttp</span><span class="ln"><span class="k">from</span> monta <span class="k">import</span> MontaApiClient</span><span class="ln"> </span><span class="ln"><span class="k">async def</span> <span class="f">main</span>():</span><span class="ln">    <span class="k">async with</span> aiohttp.<span class="f">ClientSession</span>() <span class="k">as</span> session:</span><span class="ln">        client = <span class="f">MontaApiClient</span>(client_id=ID,</span><span class="ln">            client_secret=SECRET, session=session)</span><span class="ln">        points = <span class="k">await</span> client.<span class="f">async_get_charge_points</span>()</span><span class="ln">        <span class="k">for</span> cp <span class="k">in</span> points.<span class="f">values</span>():</span><span class="ln">            <span class="f">print</span>(cp.name, cp.state, cp.max_kw)</span><span class="ln">        wallet = <span class="k">await</span> client.<span class="f">async_get_personal_wallet</span>()</span><span class="ln">        <span class="f">print</span>(wallet.balance.amount)</span><span class="ln"> </span><span class="ln">asyncio.<span class="f">run</span>(<span class="f">main</span>())</span></pre></div>
+    <div class="term"><pre><span class="pr">$</span> python charge.py
+Driveway   <span class="busy">busy-charging</span>   <span class="n">11.0</span>
+Cabin      available       <span class="n">22.0</span>
+<span class="n">412.5</span></pre></div>
+  </div>
+</body>
+</html>

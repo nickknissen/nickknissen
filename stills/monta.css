@@ -1,0 +1,30 @@
+/* Palette shared by the three Monta stills (monta-python, hass-monta,
+   monta-mcp), so they read as one family on the projects page. */
+:root {
+  --mint: #0c9466;
+  --fill: #10b981;
+  --ink: #0f1f1a;
+  --dim: #5b7169;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --line: rgba(15, 50, 38, 0.11);
+  --shadow: 0 14px 40px rgba(15, 60, 45, 0.1);
+}
+body {
+  color: var(--ink);
+  background:
+    radial-gradient(60% 80% at 75% 55%, rgba(52, 211, 153, 0.2) 0%, rgba(52, 211, 153, 0) 70%),
+    linear-gradient(160deg, #f6fbf8 0%, #e6f2ec 100%);
+}
+/* Faint charge-point grid behind everything. */
+body::before {
+  content: "";
+  position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(15, 90, 65, 0.13) 1px, transparent 1.4px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(70% 90% at 70% 50%, #000 0%, transparent 85%);
+}
+.kicker { color: var(--mint); }
+.rule { background: var(--fill); }
+.tagline { color: #3a4c45; }
+.tagline em { font-style: normal; color: var(--mint); }

@@ -1,0 +1,44 @@
+/* Shared base for the project-card stills. Each still is a 960x600 page that
+   render.mjs screenshots at 2x (1920x1200, the cards' 16:10 shape).
+   House style: light theme, square corners everywhere (no border-radius).
+   Icons are inline paths from Material Design Icons (Apache 2.0). */
+
+@font-face {
+  font-family: "Inter";
+  src: url(assets/inter-latin-standard-normal.woff2) format("woff2");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url(assets/jetbrains-mono-latin-500-normal.woff2) format("woff2");
+  font-weight: 500;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url(assets/jetbrains-mono-latin-700-normal.woff2) format("woff2");
+  font-weight: 700;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url(assets/jetbrains-mono-latin-800-normal.woff2) format("woff2");
+  font-weight: 800;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 960px; height: 600px; overflow: hidden; }
+body {
+  position: relative;
+  font-family: "Inter", sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+.mono { font-family: "JetBrains Mono", monospace; }
+svg.i { width: 1em; height: 1em; fill: currentColor; flex: none; }
+
+/* Title lockup on the left of most stills. */
+.lockup { position: absolute; left: 64px; top: 0; bottom: 0; width: 360px; display: flex; flex-direction: column; justify-content: center; }
+.kicker { font: 700 11px/1.4 "JetBrains Mono", monospace; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 18px; }
+.title { font-weight: 800; font-size: 54px; line-height: 1; letter-spacing: -0.035em; }
+.rule { height: 4px; width: 72px; margin: 22px 0 20px; }
+.tagline { font-size: 22px; line-height: 1.3; font-weight: 500; letter-spacing: -0.01em; }

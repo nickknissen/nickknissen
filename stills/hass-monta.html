@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hass-monta still</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="monta.css">
+<style>
+  /* One charger's entities as Home Assistant cards. Entity names and states
+     come from the integration's translations and switch/binary_sensor code;
+     the charger and numbers are made up. */
+  .cards { position: absolute; left: 470px; top: 50%; transform: translateY(-50%); width: 430px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .ent { padding: 14px 18px 8px; }
+  .ent h3 { display: flex; align-items: baseline; justify-content: space-between; font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .ent h3 small { font-size: 12px; font-weight: 400; color: var(--dim); }
+  .row { display: flex; align-items: center; gap: 16px; height: 40px; font-size: 14px; }
+  .row .i { font-size: 22px; color: #8aa098; }
+  .row .i.on { color: var(--fill); }
+  .row .nm { flex: 1; }
+  .row .st { color: var(--dim); font-variant-numeric: tabular-nums; }
+  .row .st.on { color: var(--mint); font-weight: 600; }
+  .tog { width: 38px; height: 20px; background: var(--fill); position: relative; }
+  .tog::after { content: ""; position: absolute; right: 3px; top: 3px; width: 14px; height: 14px; background: #fff; }
+  .chart { padding: 14px 18px 12px; }
+  .chart h3 { font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; margin-bottom: 12px; }
+  .chart h3 span { color: var(--dim); font-weight: 400; font-size: 12px; }
+  .bars { height: 64px; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid var(--line); }
+  .bars i { flex: 1; background: rgba(16, 185, 129, 0.3); }
+  .bars i.hi { background: var(--fill); }
+  .ax { display: flex; justify-content: space-between; font: 500 10px/1 "JetBrains Mono"; color: #8aa098; margin-top: 6px; }
+</style>
+</head>
+<body>
+  <div class="lockup">
+    <div class="kicker">Home Assistant · HACS</div>
+    <div class="title">hass-monta</div>
+    <div class="rule"></div>
+    <div class="tagline">Your Monta charger,<br>in <em>Home Assistant.</em></div>
+  </div>
+
+  <div class="cards">
+    <div class="card ent">
+      <h3>Driveway <small>Monta charger · AC 11 kW</small></h3>
+      <div class="row"><svg class="i on" viewBox="0 0 24 24"><path d="M19.77,7.23L19.78,7.22L16.06,3.5L15,4.56L17.11,6.67C16.17,7.03 15.5,7.93 15.5,9A2.5,2.5 0 0,0 18,11.5C18.36,11.5 18.69,11.42 19,11.29V18.5A1,1 0 0,1 18,19.5A1,1 0 0,1 17,18.5V14A2,2 0 0,0 15,12H14V5A2,2 0 0,0 12,3H6A2,2 0 0,0 4,5V21H14V13.5H15.5V18.5A2.5,2.5 0 0,0 18,21A2.5,2.5 0 0,0 20.5,18.5V9C20.5,8.31 20.22,7.68 19.77,7.23M18,10A1,1 0 0,1 17,9A1,1 0 0,1 18,8A1,1 0 0,1 19,9A1,1 0 0,1 18,10M8,18V13.5H6L10,6V11H12L8,18Z"/></svg><span class="nm">State</span><span class="st on">Busy - Charging</span></div>
+      <div class="row"><svg class="i on" viewBox="0 0 24 24"><path d="M16,7V3H14V7H10V3H8V7H8C7,7 6,8 6,9V14.5L9.5,18V21H14.5V18L18,14.5V9C18,8 17,7 16,7Z"/></svg><span class="nm">Cable Plugged In</span><span class="st">Plugged in</span></div>
+      <div class="row"><svg class="i" viewBox="0 0 24 24"><path d="M11 15H6L13 1V9H18L11 23V15Z"/></svg><span class="nm">Charge Energy</span><span class="st">18.4 kWh</span></div>
+      <div class="row"><svg class="i" viewBox="0 0 24 24"><path d="M4,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M4,6V18H11V6H4M20,18V6H18.76C19,6.54 18.95,7.07 18.95,7.13C18.88,7.8 18.41,8.5 18.24,8.75L15.91,11.3L19.23,11.28L19.24,12.5L14.04,12.47L14,11.47C14,11.47 17.05,8.24 17.2,7.95C17.34,7.67 17.91,6 16.5,6C15.27,6.05 15.41,7.3 15.41,7.3L13.87,7.31C13.87,7.31 13.88,6.65 14.25,6H13V18H15.58L15.57,17.14L16.54,17.13C16.54,17.13 17.45,16.97 17.46,16.08C17.5,15.08 16.65,15.08 16.5,15.08C16.37,15.08 15.43,15.13 15.43,15.95H13.91C13.91,15.95 13.95,13.89 16.5,13.89C19.1,13.89 18.96,15.91 18.96,15.91C18.96,15.91 19,17.16 17.85,17.63L18.37,18H20M8.92,16H7.42V10.2L5.62,10.76V9.53L8.76,8.41H8.92V16Z"/></svg><span class="nm">Meter Reading</span><span class="st">2,431.7 kWh</span></div>
+      <div class="row"><svg class="i" viewBox="0 0 24 24"><path d="M3,6H21V18H3V6M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M7,8A2,2 0 0,1 5,10V14A2,2 0 0,1 7,16H17A2,2 0 0,1 19,14V10A2,2 0 0,1 17,8H7Z"/></svg><span class="nm">Last Charge Cost</span><span class="st">42.18 DKK</span></div>
+      <div class="row"><svg class="i on" viewBox="0 0 24 24"><path d="M7,2V13H10V22L17,10H13L17,2H7Z"/></svg><span class="nm">Start/Stop</span><span class="tog"></span></div>
+    </div>
+    <div class="card chart">
+      <h3>Energy <span>Meter Reading · today</span></h3>
+      <div class="bars">
+        <i style="height:0"></i><i style="height:96%"></i><i style="height:100%"></i><i style="height:41%"></i><i style="height:0"></i><i style="height:0"></i>
+        <i style="height:0"></i><i style="height:0"></i><i style="height:0"></i><i style="height:0"></i><i style="height:0"></i><i style="height:0"></i>
+        <i style="height:0"></i><i style="height:0"></i><i style="height:0"></i><i style="height:0"></i><i style="height:100%"></i><i class="hi" style="height:62%"></i>
+        <i style="height:0"></i><i style="height:0"></i><i style="height:0"></i><i style="height:0"></i><i style="height:0"></i><i style="height:0"></i>
+      </div>
+      <div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+  </div>
+</body>
+</html>

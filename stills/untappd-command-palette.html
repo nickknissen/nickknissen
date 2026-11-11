@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Untappd Command Palette still</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  /* A Command Palette window on a warm wallpaper, framed like the other
+     extension screenshots on the projects page. Labels, fields and command
+     names come from BeerSearchPage.cs; the beers are made up. */
+  body {
+    background:
+      radial-gradient(60% 70% at 18% 12%, #fffaf0 0%, rgba(255, 250, 240, 0) 70%),
+      radial-gradient(70% 80% at 88% 92%, #f6b25c 0%, rgba(246, 178, 92, 0) 70%),
+      linear-gradient(135deg, #fff1cf 0%, #fde1a4 50%, #f9c47a 100%);
+  }
+  .win {
+    position: absolute; left: 62px; top: 45px; width: 836px; height: 506px;
+    display: flex; flex-direction: column;
+    background: #e9f0fa;
+    border: 1px solid rgba(60, 40, 10, 0.12);
+    box-shadow: 0 18px 50px rgba(120, 70, 0, 0.16), 0 2px 6px rgba(120, 70, 0, 0.08);
+    overflow: hidden;
+    color: #1a1a1a;
+  }
+  .head { height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid rgba(0, 0, 0, 0.06); font-size: 15px; }
+  .head .back { width: 16px; height: 16px; color: #5b6575; }
+  .head img { width: 20px; height: 20px; }
+  .head .q::after { content: ""; display: inline-block; width: 1px; height: 17px; background: #1a1a1a; margin-left: 2px; vertical-align: -3px; }
+  .body { flex: 1; display: flex; min-height: 0; }
+  .list { flex: 1; min-width: 0; padding: 6px 6px 0; }
+  .row { height: 43px; display: flex; align-items: center; gap: 13px; padding: 0 12px; font-size: 14px; }
+  .row.sel { background: rgba(40, 80, 140, 0.08); box-shadow: inset 3px 0 0 #2f6fc0; }
+  .row .t { white-space: nowrap; }
+  .row .s { flex: 1; min-width: 0; font-size: 13px; color: #5d6878; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag { font-size: 11.5px; color: #4a5566; border: 1px solid #c3cfe0; background: rgba(255, 255, 255, 0.6); padding: 1px 6px; font-variant-numeric: tabular-nums; }
+  .label { width: 22px; height: 22px; flex: none; display: grid; place-items: center; color: rgba(255, 255, 255, 0.92); font: 800 10px/1 "Inter"; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+  .pane { width: 300px; margin: 6px 6px 6px 0; background: #fbfcfe; border: 1px solid rgba(0, 0, 0, 0.07); padding: 22px 22px; }
+  .pane .label { width: 68px; height: 68px; font-size: 26px; margin-bottom: 14px; }
+  .pane h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 16px; }
+  .kv { margin-bottom: 9px; }
+  .kv b { display: block; font-size: 11.5px; font-weight: 400; color: #5d6878; margin-bottom: 2px; }
+  .kv span { font-size: 13.5px; }
+  .kv a { font-size: 13.5px; color: #0b5cad; text-decoration: none; }
+  .foot { height: 40px; display: flex; align-items: center; gap: 18px; padding: 0 14px 0 16px; background: #c4d9f4; font-size: 12.5px; }
+  .foot .page { flex: 1; }
+  .cmd { display: flex; align-items: center; gap: 5px; }
+  .key { font-size: 10.5px; line-height: 1; padding: 3px 5px; background: rgba(255, 255, 255, 0.65); border: 1px solid rgba(0, 0, 0, 0.08); }
+</style>
+</head>
+<body>
+  <div class="win">
+    <div class="head">
+      <svg class="i back" viewBox="0 0 24 24"><path d="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"/></svg>
+      <img src="assets/untappd-command-palette-icon.png" alt="">
+      <span class="q">hazy</span>
+    </div>
+    <div class="body">
+      <div class="list">
+        <div class="row sel"><span class="label" style="background:linear-gradient(140deg,#38bdf8,#1e40af)">H</span><span class="t">Hazy Harbour</span><span class="s">Northwind Bryghus · IPA - New England / Hazy · 6.5% ABV</span><span class="tag">4.02</span></div>
+        <div class="row"><span class="label" style="background:linear-gradient(140deg,#fb923c,#be123c)">D</span><span class="t">Hazy Daze DIPA</span><span class="s">Contoso Brewing · IPA - Imperial / Double New England / Hazy · 8.2% ABV</span><span class="tag">4.18</span></div>
+        <div class="row"><span class="label" style="background:linear-gradient(140deg,#a3e635,#15803d)">M</span><span class="t">Hazy Mosaic</span><span class="s">Fabrikam Bryg · Pale Ale - New England / Hazy · 5.8% ABV</span><span class="tag">3.89</span></div>
+        <div class="row"><span class="label" style="background:linear-gradient(140deg,#f472b6,#7e22ce)">G</span><span class="t">Hazy Ghost</span><span class="s">Night Owl Brewing · Sour - Fruited · 6% ABV</span><span class="tag">3.97</span></div>
+        <div class="row"><span class="label" style="background:linear-gradient(140deg,#fde047,#ca8a04)">S</span><span class="t">Hazy Sunrise</span><span class="s">Northwind Bryghus · IPA - Session · 4.5% ABV</span><span class="tag">3.64</span></div>
+        <div class="row"><span class="label" style="background:linear-gradient(140deg,#e2e8f0,#64748b)">F</span><span class="t">Hazy Fields</span><span class="s">Tailspin Farmhouse · Wheat Beer - Witbier · 4.9% ABV</span><span class="tag">3.55</span></div>
+        <div class="row"><span class="label" style="background:linear-gradient(140deg,#5eead4,#0f766e)">L</span><span class="t">Hazy Little Pils</span><span class="s">Fabrikam Bryg · Pilsner - Italian · 5% ABV</span><span class="tag">3.71</span></div>
+        <div class="row"><span class="label" style="background:linear-gradient(140deg,#fca5a5,#b91c1c)">R</span><span class="t">Hazy Red Rye</span><span class="s">Contoso Brewing · Red Ale - American Amber / Red · 6.1% ABV</span><span class="tag">3.80</span></div>
+        <div class="row"><span class="label" style="background:linear-gradient(140deg,#c4b5fd,#4338ca)">N</span><span class="t">Hazy Nights</span><span class="s">Night Owl Brewing · Stout - Oatmeal · 7.2% ABV</span><span class="tag">3.92</span></div>
+      </div>
+      <div class="pane">
+        <div class="label" style="background:linear-gradient(140deg,#38bdf8,#1e40af)">H</div>
+        <h2>Hazy Harbour</h2>
+        <div class="kv"><b>Brewery</b><span>Northwind Bryghus</span></div>
+        <div class="kv"><b>Style</b><span>IPA - New England / Hazy</span></div>
+        <div class="kv"><b>ABV</b><span>6.5%</span></div>
+        <div class="kv"><b>IBU</b><span>35</span></div>
+        <div class="kv"><b>Rating</b><span>4.02 / 5</span></div>
+        <div class="kv"><b>Untappd</b><a>View on Untappd</a></div>
+      </div>
+    </div>
+    <div class="foot">
+      <span class="page">Search Beers</span>
+      <span class="cmd">Open on Untappd <span class="key">↵</span></span>
+      <span class="cmd">Copy beer name <span class="key">Ctrl</span><span class="key">↵</span></span>
+      <span class="cmd">More <span class="key">Ctrl</span><span class="key">K</span></span>
+    </div>
+  </div>
+</body>
+</html>

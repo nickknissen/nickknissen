@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>monta-mcp still</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="monta.css">
+<style>
+  /* A chat where the assistant uses the server's tools. Tool names and
+     arguments match the monta-mcp README; the conversation is made up. */
+  .chat { position: absolute; left: 460px; top: 50%; transform: translateY(-50%); width: 440px; background: var(--card); border: 1px solid var(--line); padding: 22px 22px 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; }
+  .you { align-self: flex-end; max-width: 300px; background: #dff3ea; border-left: 3px solid var(--fill); padding: 11px 15px; font-size: 14.5px; line-height: 1.4; }
+  .tool { border: 1px solid var(--line); background: #f5faf7; padding: 10px 13px; }
+  .tool .h { display: flex; align-items: center; gap: 9px; font: 500 12.5px/1 "JetBrains Mono"; }
+  .tool .h .srv { color: var(--dim); }
+  .tool .h .nm { color: var(--ink); font-weight: 700; }
+  .tool .h .ok { margin-left: auto; color: var(--fill); font-size: 16px; }
+  .tool .h .wr { color: var(--mint); font-size: 14px; }
+  .tool pre { font: 500 11.5px/1.6 "JetBrains Mono"; color: #4b5f57; margin-top: 8px; padding-left: 23px; }
+  .tool pre b { color: #b35c00; font-weight: 500; }
+  .tool pre .m { color: var(--mint); font-weight: 700; }
+  .bot { display: flex; gap: 11px; font-size: 14.5px; line-height: 1.5; color: #24342e; }
+  .av { width: 26px; height: 26px; background: var(--fill); color: #fff; display: grid; place-items: center; font-size: 15px; flex: none; margin-top: 1px; }
+  .bot b { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="lockup">
+    <div class="kicker">MCP server · FastMCP</div>
+    <div class="title">monta-mcp</div>
+    <div class="rule"></div>
+    <div class="tagline">Ask your AI assistant<br>to <em>start charging.</em></div>
+  </div>
+
+  <div class="chat">
+    <div class="you">Is the car charging? If not, start it.</div>
+    <div class="tool">
+      <div class="h"><svg class="i wr" viewBox="0 0 24 24"><path d="M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z"/></svg><span class="srv">monta</span><span class="nm">get_charge_points</span><svg class="i ok" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z"/></svg></div>
+      <pre>Driveway  id <b>48213</b>  <span class="m">available</span>  11 kW
+Cabin     id <b>51907</b>  available  22 kW</pre>
+    </div>
+    <div class="tool">
+      <div class="h"><svg class="i wr" viewBox="0 0 24 24"><path d="M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z"/></svg><span class="srv">monta</span><span class="nm">start_charge</span><svg class="i ok" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z"/></svg></div>
+      <pre>charge_point_id: <b>48213</b>
+→ charge <b>991204</b>  <span class="m">starting</span></pre>
+    </div>
+    <div class="bot">
+      <span class="av"><svg class="i" viewBox="0 0 24 24"><path d="M7,2V13H10V22L17,10H13L17,2H7Z"/></svg></span>
+      <div>It wasn't. I've started a charge on <b>Driveway</b> (11 kW). Tell me when you want it stopped.</div>
+    </div>
+  </div>
+</body>
+</html>

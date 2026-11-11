@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>untappd-api still</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  /* One venue response. Field names follow VenueDetail and VenueBeer in
+     src/untappd_api/schemas.py; the venue, beers and IDs are made up. */
+  :root { --amber: #a8620a; --fill: #f5a524; --ink: #2a1d0f; --dim: #8a7864; --line: rgba(90, 60, 20, 0.12); }
+  body {
+    color: var(--ink);
+    background:
+      radial-gradient(60% 80% at 74% 50%, rgba(245, 165, 36, 0.22) 0%, rgba(245, 165, 36, 0) 70%),
+      linear-gradient(160deg, #fffaf1 0%, #f6ead4 100%);
+  }
+  body::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(150, 100, 30, 0.14) 1px, transparent 1.4px); background-size: 24px 24px; mask-image: radial-gradient(70% 90% at 70% 50%, #000 0%, transparent 85%); }
+  .kicker { color: var(--amber); }
+  .rule { background: var(--fill); }
+  .tagline { color: #4d3d2b; }
+  .tagline em { font-style: normal; color: var(--amber); }
+
+  .win { position: absolute; left: 456px; top: 50%; transform: translateY(-50%); width: 448px; background: #fff; border: 1px solid var(--line); box-shadow: 0 16px 44px rgba(90, 60, 20, 0.12); overflow: hidden; }
+  .req { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); font: 500 12.5px/1 "JetBrains Mono"; background: #fdf8ef; }
+  .req .m { color: #2a1d0f; background: var(--fill); font-weight: 700; padding: 4px 7px; font-size: 11px; }
+  .req .u { color: var(--ink); }
+  .status { display: flex; gap: 14px; padding: 9px 16px; border-bottom: 1px solid var(--line); font: 500 11.5px/1 "JetBrains Mono"; color: var(--dim); }
+  .status .ok { color: #15803d; font-weight: 700; }
+  pre { font: 500 12px/1.6 "JetBrains Mono", monospace; color: #3b2e20; padding: 12px 16px 14px; }
+  .k { color: #9a3412; } .s { color: #2f7d32; } .n { color: #1d4ed8; } .p { color: #a8998a; }
+  .hl { background: rgba(245, 165, 36, 0.2); box-shadow: 0 0 0 1px rgba(214, 140, 20, 0.7); padding: 1px 4px; margin-left: -4px; }
+  .hl .s { color: var(--amber); font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="lockup">
+    <div class="kicker">FastAPI · SQLite cache</div>
+    <div class="title">untappd-api</div>
+    <div class="rule"></div>
+    <div class="tagline">Untappd as clean JSON,<br><em>cached</em> and linked.</div>
+  </div>
+
+  <div class="win">
+    <div class="req"><span class="m">GET</span><span class="u">/api/v1/venues/9014472</span></div>
+    <div class="status"><span class="ok">200 OK</span><span>application/json</span><span>11 ms</span></div>
+<pre><span class="p">{</span>
+  <span class="k">"untappd_id"</span>: <span class="n">9014472</span>,
+  <span class="k">"name"</span>: <span class="s">"Harbour Tap Room"</span>,
+  <span class="k">"beer_count"</span>: <span class="n">24</span>,
+  <span class="k">"beers"</span>: <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="k">"name"</span>: <span class="s">"Hazy Harbour"</span>,
+      <span class="k">"style"</span>: <span class="s">"IPA - New England / Hazy"</span>,
+      <span class="k">"abv"</span>: <span class="n">6.5</span>, <span class="k">"rating"</span>: <span class="n">4.02</span>,
+      <span class="k">"_links"</span>: <span class="p">{</span>
+        <span class="k">"self"</span>: <span class="p">{</span> <span class="k">"href"</span>: <span class="s">"/api/v1/beers/5512398"</span> <span class="p">}</span>,
+        <span class="k">"brewery"</span>: <span class="p">{</span> <span class="k">"href"</span>: <span class="s">"/api/v1/breweries/402117"</span> <span class="p">}</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">…</span>
+  <span class="p">],</span>
+  <span class="k">"_links"</span>: <span class="p">{</span>
+    <span class="k">"self"</span>: <span class="p">{</span> <span class="k">"href"</span>: <span class="s">"/api/v1/venues/9014472"</span> <span class="p">}</span>
+  <span class="p">}</span>,
+  <span class="hl"><span class="k">"source"</span>: <span class="s">"cache"</span></span>,
+  <span class="k">"fetched_at"</span>: <span class="s">"2026-11-11T09:41:07"</span>
+<span class="p">}</span></pre>
+  </div>
+</body>
+</html>
