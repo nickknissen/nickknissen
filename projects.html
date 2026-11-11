@@ -102,6 +102,41 @@
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
+    .shot-video {
+      position: relative;
+      margin-bottom: 0.8rem;
+    }
+    .shot-video .shot {
+      margin-bottom: 0;
+    }
+    .play-icon {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 3.5rem;
+      height: 3.5rem;
+      margin: -1.75rem 0 0 -1.75rem;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 4px 18px rgba(0, 0, 0, 0.3);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      pointer-events: none;
+      transition: transform 0.15s, background-color 0.15s;
+    }
+    .play-icon svg {
+      width: 1.4rem;
+      height: 1.4rem;
+      margin-left: 0.2rem;
+    }
+    .shot-video:hover .play-icon,
+    .shot-video:focus-within .play-icon {
+      transform: scale(1.08);
+      background: var(--accent);
+    }
     dialog.lightbox {
       border: 0;
       padding: 0;
@@ -645,10 +680,23 @@
     })();
   </script>
   <script>
-    // Click a screenshot or video to open a bigger version.
+    // Click a screenshot or video to open a bigger version. Videos stay on
+    // their poster with a play icon and only play in the enlarged view.
     (function () {
       var dialog = document.querySelector("dialog.lightbox");
       if (!dialog || !dialog.showModal) return;
+      document.querySelectorAll("video.shot").forEach(function (v) {
+        var wrap = document.createElement("div");
+        wrap.className = "shot-video";
+        var icon = document.createElement("span");
+        icon.className = "play-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
+        v.before(wrap);
+        wrap.append(v, icon);
+        var label = v.getAttribute("aria-label");
+        if (label) v.setAttribute("aria-label", "Play: " + label);
+      });
       function open(shot) {
         var big;
         if (shot.tagName === "VIDEO") {
@@ -660,7 +708,6 @@
           big.loop = true;
           big.playsInline = true;
           big.autoplay = true;
-          shot.pause();
         } else {
           big = document.createElement("img");
           big.src = shot.currentSrc || shot.src;
@@ -690,24 +737,6 @@
           }
         });
       });
-    })();
-  </script>
-  <script>
-    // Play showcase videos only while they are on screen.
-    (function () {
-      var videos = document.querySelectorAll("video.shot");
-      if (!videos.length) return;
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
-        videos.forEach(function (v) { v.controls = true; });
-        return;
-      }
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (e.isIntersecting) e.target.play().catch(function () { e.target.controls = true; });
-          else e.target.pause();
-        });
-      }, { threshold: 0.4 });
-      videos.forEach(function (v) { io.observe(v); });
     })();
   </script>
 </body>
