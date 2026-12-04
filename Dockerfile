@@ -1,5 +1,7 @@
 FROM nginx:alpine
 
+COPY nginx-client-ip.conf /etc/nginx/conf.d/client-ip.conf
+
 COPY index.html /usr/share/nginx/html/index.html
 COPY projects.html /usr/share/nginx/html/projects.html
 COPY privacy/ /usr/share/nginx/html/privacy/
