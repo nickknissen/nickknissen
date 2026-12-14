@@ -25,7 +25,6 @@ Developer based in Denmark. I build small tools for the things around me: my kid
 - [Tailscale](https://github.com/nickknissen/TailscaleCommandPalette): browse your tailnet and copy device addresses
 - [SSMS](https://github.com/nickknissen/SSMSCommandPalette): jump into a saved SQL Server Management Studio connection
 - [Home Assistant](https://github.com/nickknissen/HomeAssistantCommandPalette): search entities and switch them on or off
-- [Untappd](https://github.com/nickknissen/UntappdCommandPalette): look up beers, venues and check-ins
 - [CmdPal Screenshot Automation](https://github.com/nickknissen/CmdPalScreenshotAutomation): repeatable screenshots of a Command Palette extension
 
 #### Apps
