@@ -11,6 +11,7 @@ Developer based in Denmark. I build small tools for the things around me: my kid
 | [aula](https://github.com/nickknissen/aula) | Python library and CLI for Aula, the platform Danish schools and daycares use to talk with parents | [![PyPI downloads](https://img.shields.io/pypi/dm/aula?label=downloads)](https://pypi.org/project/aula/) |
 | [monta-python](https://github.com/nickknissen/monta-python) | Python client for Monta's EV charging API | [![PyPI downloads](https://img.shields.io/pypi/dm/monta?label=downloads)](https://pypi.org/project/monta/) |
 | [bilkatogo](https://github.com/nickknissen/bilkatogo) | Follow a BilkaToGo grocery order until pickup, substitutions included. Library, CLI and Home Assistant integration | [![PyPI downloads](https://img.shields.io/pypi/dm/bilkatogo?label=downloads)](https://pypi.org/project/bilkatogo/) |
+| [biblo](https://github.com/nickknissen/biblo) | Async client and CLI for Biblo, the Danish public libraries' app for e-books, audiobooks and podcasts | [![PyPI downloads](https://img.shields.io/pypi/dm/biblo?label=downloads)](https://pypi.org/project/biblo/) |
 
 #### Home Assistant and AI
 
