@@ -17,7 +17,6 @@ Developer based in Denmark. I build small tools for the things around me: my kid
 - [hass-aula](https://github.com/nickknissen/hass-aula): Aula schedules, messages and tasks as Home Assistant sensors and calendars
 - [hass-monta](https://github.com/nickknissen/hass-monta): Monta EV chargers in Home Assistant, with Energy dashboard data and start/stop charging
 - [monta-mcp](https://github.com/nickknissen/monta-mcp): MCP server that lets Claude and other LLM tools work with your Monta charge points
-- [claude-ntfy-hook](https://github.com/nickknissen/claude-ntfy-hook): Claude Code notifications on your phone through ntfy, with Allow and Deny buttons for permission prompts
 
 #### PowerToys Command Palette extensions
 
